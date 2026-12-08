@@ -426,20 +426,24 @@ export function BudgetDialog({
     if (!open) return;
     setGroupId(fallbackGroupId);
     const existing = (workspace?.budgets ?? []).find(
-      (budget) => budget.groupId === fallbackGroupId && budget.month === month,
+      (budget) => budget.groupId === fallbackGroupId && budget.month.slice(0, 7) === month.slice(0, 7),
     );
     setAmount(existing ? String(existing.amount) : "");
   }, [open, fallbackGroupId, month, workspace?.budgets]);
 
   const existing = (workspace?.budgets ?? []).find(
-    (budget) => budget.groupId === groupId && budget.month === month,
+    (budget) => budget.groupId === groupId && budget.month.slice(0, 7) === month.slice(0, 7),
   );
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!groupId || !Number(amount)) return;
-    await setBudget.mutateAsync({ groupId, month, amount: Number(amount) });
-    onOpenChange(false);
+    if (!groupId || !amount || Number(amount) < 0) return;
+    try {
+      await setBudget.mutateAsync({ groupId, month, amount: Number(amount) });
+      onOpenChange(false);
+    } catch {
+      // The mutation hook shows the error and preserves the entered amount.
+    }
   }
 
   const group = groups.find((entry) => entry.id === groupId);
@@ -462,7 +466,7 @@ export function BudgetDialog({
               onValueChange={(value) => {
                 setGroupId(value);
                 const found = (workspace?.budgets ?? []).find(
-                  (budget) => budget.groupId === value && budget.month === month,
+                  (budget) => budget.groupId === value && budget.month.slice(0, 7) === month.slice(0, 7),
                 );
                 setAmount(found ? String(found.amount) : "");
               }}
@@ -511,7 +515,10 @@ export function BudgetDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={setBudget.isPending || !Number(amount)}>
+            <Button
+              type="submit"
+              disabled={setBudget.isPending || !amount || Number(amount) < 0}
+            >
               {setBudget.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               Save budget
             </Button>

@@ -1,7 +1,7 @@
 import {
-  daysUntil,
   isThisMonth,
-  isWithinNextDays,
+  isEventPast,
+  isEventWithinNextDays,
   monthKey,
   todayISO,
 } from "./dates";
@@ -98,7 +98,7 @@ export function upcomingEvents(
   days = 7,
 ): LifeEvent[] {
   return inGroups(workspace?.events ?? [], groupIds)
-    .filter((event) => isWithinNextDays(event.date, days))
+    .filter((event) => isEventWithinNextDays(event.date, event.endDate, days))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -107,7 +107,7 @@ export function nextEvent(
   groupIds: Set<string>,
 ): LifeEvent | undefined {
   return inGroups(workspace?.events ?? [], groupIds)
-    .filter((event) => daysUntil(event.date) >= 0)
+    .filter((event) => !isEventPast(event.date, event.endDate))
     .sort((a, b) => a.date.localeCompare(b.date))[0];
 }
 
@@ -208,6 +208,19 @@ export interface Settlement {
 }
 
 export function computeSettlements(
+  transactions: Transaction[],
+  members: GroupMember[],
+): Settlement[] {
+  const groupIds = Array.from(new Set(transactions.map((transaction) => transaction.groupId)));
+  return groupIds.flatMap((groupId) =>
+    computeGroupSettlements(
+      transactions.filter((transaction) => transaction.groupId === groupId),
+      members.filter((member) => member.groupId === groupId),
+    ),
+  );
+}
+
+function computeGroupSettlements(
   transactions: Transaction[],
   members: GroupMember[],
 ): Settlement[] {

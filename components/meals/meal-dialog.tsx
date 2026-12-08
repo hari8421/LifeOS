@@ -54,7 +54,7 @@ export function MealDialog({
   target: MealDialogTarget | null;
   onClose: () => void;
 }) {
-  const { groups, personalGroup, activeGroup } = useScope();
+  const { groups, personalGroup, activeGroup, workspace } = useScope();
   const saveMeal = useSaveMealPlan();
   const saveTemplate = useSaveMealTemplate();
   const deleteMeal = useDeleteMealPlan();
@@ -114,26 +114,44 @@ export function MealDialog({
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!title.trim() || !groupId) return;
-    await saveMeal.mutateAsync({
-      groupId,
-      date,
-      mealType,
-      title: title.trim(),
-      emoji,
-      ingredients: parsedIngredients,
-      notes: notes.trim() || undefined,
-      templateId: template?.id ?? plan?.templateId ?? null,
-    });
-    if (saveAsTemplate) {
-      await saveTemplate.mutateAsync({
-        groupId,
-        name: title.trim(),
-        emoji,
-        defaultMealType: mealType,
-        ingredients: parsedIngredients,
+    const conflict = workspace?.mealPlans.find(
+      (existing) =>
+        existing.id !== plan?.id &&
+        existing.groupId === groupId &&
+        existing.date === date &&
+        existing.mealType === mealType,
+    );
+    if (conflict) {
+      toast.error("That meal slot is already planned", {
+        description: `${conflict.title} is already scheduled. Choose another day or meal, or edit it instead.`,
       });
+      return;
     }
-    onClose();
+    try {
+      await saveMeal.mutateAsync({
+        id: plan?.id,
+        groupId,
+        date,
+        mealType,
+        title: title.trim(),
+        emoji,
+        ingredients: parsedIngredients,
+        notes: notes.trim() || undefined,
+        templateId: template?.id ?? plan?.templateId ?? null,
+      });
+      if (saveAsTemplate) {
+        await saveTemplate.mutateAsync({
+          groupId,
+          name: title.trim(),
+          emoji,
+          defaultMealType: mealType,
+          ingredients: parsedIngredients,
+        });
+      }
+      onClose();
+    } catch {
+      // The mutation hook shows the error and keeps the entered meal intact.
+    }
   }
 
   async function handleSendIngredients() {

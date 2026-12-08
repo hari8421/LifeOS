@@ -18,6 +18,7 @@ import type {
 } from "./types";
 import { nameFromEmail } from "./utils";
 import {
+  cleanIngredientList,
   guessShoppingCategory,
   type AddMemberManualResult,
   type InviteResult,
@@ -459,8 +460,9 @@ export const supabaseRepo: WorkspaceRepo = {
     fail(error, "Could not add the item");
   },
 
-  async toggleItem({ itemId, checked, userId }) {
+  async toggleItem({ itemId, checked }) {
     const client = requireSupabase();
+    const userId = await requireUserId();
     const { error } = await client
       .from("shopping_items")
       .update({
@@ -491,20 +493,19 @@ export const supabaseRepo: WorkspaceRepo = {
   async saveMealPlan(input: NewMealPlanInput) {
     const client = requireSupabase();
     const userId = await requireUserId();
-    const { error } = await client.from("meal_plans").upsert(
-      {
-        group_id: input.groupId,
-        plan_date: input.date,
-        meal_type: input.mealType,
-        title: input.title,
-        emoji: input.emoji,
-        template_id: input.templateId || null,
-        ingredients: input.ingredients,
-        notes: input.notes || null,
-        created_by: userId,
-      },
-      { onConflict: "group_id,plan_date,meal_type" },
-    );
+    const values = {
+      group_id: input.groupId,
+      plan_date: input.date,
+      meal_type: input.mealType,
+      title: input.title,
+      emoji: input.emoji,
+      template_id: input.templateId || null,
+      ingredients: input.ingredients,
+      notes: input.notes || null,
+    };
+    const { error } = input.id
+      ? await client.from("meal_plans").update(values).eq("id", input.id)
+      : await client.from("meal_plans").insert({ ...values, created_by: userId });
     fail(error, "Could not save the meal");
   },
 
@@ -537,7 +538,7 @@ export const supabaseRepo: WorkspaceRepo = {
   async sendIngredientsToShoppingList({ groupId, ingredients, listId }) {
     const client = requireSupabase();
     const userId = await requireUserId();
-    const clean = Array.from(new Set(ingredients.map((item) => item.trim()).filter(Boolean)));
+    const clean = cleanIngredientList(ingredients);
     if (!clean.length) return { added: 0 };
 
     let listQuery = client
@@ -667,7 +668,7 @@ export const supabaseRepo: WorkspaceRepo = {
     const { error } = await client.from("budgets").upsert(
       {
         group_id: groupId,
-        month,
+        month: `${month.slice(0, 7)}-01`,
         amount,
         created_by: userId,
       },

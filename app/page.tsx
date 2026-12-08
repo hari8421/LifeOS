@@ -33,11 +33,10 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/currency";
 import {
-  countdownLabel,
   daysUntil,
+  eventCountdownLabel,
   format,
   formatLongDate,
-  isWithinNextDays,
   monthKey,
   monthLabel,
   parseDate,
@@ -111,6 +110,7 @@ export default function DashboardPage() {
 
   const firstName = workspace?.profile.name.split(" ")[0] ?? "there";
   const currency = workspace?.profile.currency ?? "INR";
+  const hasBudget = monthly.budgets.length > 0;
   const next = React.useMemo(
     () => events[0] ?? nextEvent(workspace, groupIds),
     [events, workspace, groupIds],
@@ -197,7 +197,11 @@ export default function DashboardPage() {
             label="Next 7 days"
             value={String(events.length)}
             suffix={events.length === 1 ? "event" : "events"}
-            hint={next ? `${next.title} · ${countdownLabel(next.date)}` : "No events coming up"}
+            hint={
+              next
+                ? `${next.title} · ${eventCountdownLabel(next.date, next.endDate)}`
+                : "No events coming up"
+            }
             progress={events.length ? 100 : 0}
             accent="clay"
           />
@@ -219,11 +223,19 @@ export default function DashboardPage() {
             icon={Wallet}
             tint="bg-sky-100 text-sky-700"
             label="Monthly budget"
-            value={formatCurrency(Math.abs(monthly.remaining), currency, { compact: true })}
-            suffix={monthly.remaining >= 0 ? "left" : "over"}
-            hint={`${formatCurrency(monthly.spent, currency, { compact: true })} of ${formatCurrency(monthly.budget, currency, { compact: true })} spent`}
-            progress={monthly.progress}
-            accent={monthly.progress > 90 ? "clay" : "sky"}
+            value={
+              hasBudget
+                ? formatCurrency(Math.abs(monthly.remaining), currency, { compact: true })
+                : "Not set"
+            }
+            suffix={hasBudget ? (monthly.remaining >= 0 ? "left" : "over") : "budget"}
+            hint={
+              hasBudget
+                ? `${formatCurrency(monthly.spent, currency, { compact: true })} of ${formatCurrency(monthly.budget, currency, { compact: true })} spent`
+                : `${formatCurrency(monthly.spent, currency, { compact: true })} spent this month`
+            }
+            progress={hasBudget ? monthly.progress : 0}
+            accent={hasBudget && monthly.progress > 90 ? "clay" : "sky"}
           />
         </Link>
       </div>
@@ -338,7 +350,11 @@ export default function DashboardPage() {
                     <span>{shopping.completed} picked up</span>
                     <span>{shopping.total ? shopping.progress : 0}%</span>
                   </div>
-                  <Progress value={shopping.progress} className="mt-2 h-1.5 bg-forest-100" />
+                  <Progress
+                    value={shopping.progress}
+                    className="mt-2 h-1.5 bg-forest-100"
+                    aria-label="Shopping and to-do completion"
+                  />
                 </div>
                 <div className="grid h-9 w-9 place-items-center rounded-full bg-card text-[11px] font-bold text-forest-700 shadow-sm">
                   {shopping.pending}
@@ -439,7 +455,7 @@ export default function DashboardPage() {
                   title="A clear week"
                   description={
                     next
-                      ? `The next thing is ${next.title}, ${countdownLabel(next.date).toLowerCase()}.`
+                      ? `The next thing is ${next.title}, ${eventCountdownLabel(next.date, next.endDate).toLowerCase()}.`
                       : "No birthdays, trips or functions on the horizon yet."
                   }
                   action={
@@ -498,7 +514,7 @@ export default function DashboardPage() {
                               : "bg-muted text-muted-foreground",
                           )}
                         >
-                          {countdownLabel(event.date)}
+                          {eventCountdownLabel(event.date, event.endDate)}
                         </span>
                       </Link>
                     );
@@ -541,10 +557,14 @@ export default function DashboardPage() {
               <div className="flex items-end justify-between gap-4">
                 <div>
                   <p className="font-display text-[2.6rem] leading-none tracking-[-0.03em] text-cream-50">
-                    {formatCurrency(Math.abs(monthly.remaining), currency, { compact: true })}
+                    {hasBudget
+                      ? formatCurrency(Math.abs(monthly.remaining), currency, { compact: true })
+                      : "Not set"}
                   </p>
                   <p className="mt-1.5 text-[11px] font-medium text-cream-300/55">
-                    {monthly.remaining >= 0 ? "left to spend" : "over budget"} ·{" "}
+                    {hasBudget
+                      ? `${monthly.remaining >= 0 ? "left to spend" : "over budget"} · `
+                      : ""}
                     {formatCurrency(monthly.spent, currency, { compact: true })} spent
                   </p>
                 </div>
@@ -553,7 +573,9 @@ export default function DashboardPage() {
                     Budget
                   </p>
                   <p className="mt-1 text-[13px] font-semibold text-cream-100">
-                    {formatCurrency(monthly.budget, currency, { compact: true })}
+                    {hasBudget
+                      ? formatCurrency(monthly.budget, currency, { compact: true })
+                      : "—"}
                   </p>
                 </div>
               </div>
@@ -564,13 +586,13 @@ export default function DashboardPage() {
                     "h-full rounded-full transition-all duration-700",
                     monthly.progress > 90 ? "bg-clay-400" : "bg-forest-300",
                   )}
-                  style={{ width: `${Math.min(monthly.progress, 100)}%` }}
+                  style={{ width: `${hasBudget ? Math.min(monthly.progress, 100) : 0}%` }}
                 />
               </div>
               <div className="mt-1.5 flex justify-between text-[9px] font-semibold text-cream-300/45">
-                <span>{monthly.progress}% used</span>
+                <span>{hasBudget ? `${monthly.progress}% used` : "No budget set"}</span>
                 <span>
-                  {monthly.budget
+                  {hasBudget
                     ? `${formatCurrency(Math.abs(monthly.remaining), currency, {
                         compact: true,
                       })} ${monthly.remaining >= 0 ? "left" : "over"}`

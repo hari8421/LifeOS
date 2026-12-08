@@ -176,10 +176,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!session?.user) return { error: "Please sign in again." };
       const { error } = await supabase.auth.updateUser({ password });
       if (error) return { error: error.message };
-      await supabase
+      const { error: profileError } = await supabase
         .from("profiles")
         .update({ must_change_password: false })
         .eq("id", session.user.id);
+      if (profileError) {
+        return {
+          error: `Your password was changed, but the temporary-password status could not be cleared. Refresh the workspace or try again. ${profileError.message}`,
+        };
+      }
       return {};
     },
     [session?.user],

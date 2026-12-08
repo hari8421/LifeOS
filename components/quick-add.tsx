@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import { toast } from "sonner";
 import {
   CalendarPlus,
   Loader2,
@@ -197,7 +199,12 @@ function QuickAddDialog({
   React.useEffect(() => {
     if (!open) return;
     if (!groupLists.some((list) => list.id === listId)) {
-      setListId(groupLists[0]?.id ?? "");
+      const nextList = groupLists[0];
+      setListId(nextList?.id ?? "");
+      if (nextList?.kind === "todo") setItemCategory("other");
+    }
+    if (assignedTo !== "unassigned" && !groupMembers.some((member) => member.userId === assignedTo)) {
+      setAssignedTo("unassigned");
     }
     if (!groupMembers.some((member) => member.userId === paidBy)) {
       setPaidBy(
@@ -206,7 +213,7 @@ function QuickAddDialog({
           "",
       );
     }
-  }, [open, groupId, groupLists, groupMembers, listId, paidBy, currentUserId]);
+  }, [open, groupId, groupLists, groupMembers, listId, assignedTo, paidBy, currentUserId]);
 
   const selectedList = groupLists.find((list) => list.id === listId);
   const selectedEventType = EVENT_TYPES.find((item) => item.value === eventType) ?? EVENT_TYPES[0];
@@ -217,63 +224,79 @@ function QuickAddDialog({
     event.preventDefault();
     if (!groupId) return;
 
-    if (tab === "expense") {
-      if (!description.trim() || !Number(amount)) return;
-      await saveTransaction.mutateAsync({
+    try {
+      if (tab === "expense") {
+        if (!description.trim() || !Number(amount)) return;
+        await saveTransaction.mutateAsync({
+          groupId,
+          type: "expense",
+          amount: Number(amount),
+          category: expenseCategory,
+          description: description.trim(),
+          date,
+          paidBy,
+          splitAmong: [],
+        });
+        onOpenChange(false);
+        return;
+      }
+
+      if (tab === "item") {
+        if (!listId || !itemName.trim()) return;
+        await addItem.mutateAsync({
+          listId,
+          name: itemName.trim(),
+          category: itemCategory,
+          quantity: quantity.trim() || undefined,
+          assignedTo: assignedTo === "unassigned" ? null : assignedTo,
+        });
+        onOpenChange(false);
+        return;
+      }
+
+      if (tab === "meal") {
+        if (!mealTitle.trim()) return;
+        const conflict = workspace?.mealPlans.find(
+          (existing) =>
+            existing.groupId === groupId &&
+            existing.date === date &&
+            existing.mealType === mealType,
+        );
+        if (conflict) {
+          toast.error("That meal slot is already planned", {
+            description: `${conflict.title} is already scheduled. Edit it from the meal planner instead.`,
+          });
+          return;
+        }
+        await saveMeal.mutateAsync({
+          groupId,
+          date,
+          mealType,
+          title: mealTitle.trim(),
+          emoji: "🍽️",
+          ingredients: ingredients
+            .split(/[\n,]/)
+            .map((item) => item.trim())
+            .filter(Boolean),
+        });
+        onOpenChange(false);
+        return;
+      }
+
+      if (!eventTitle.trim()) return;
+      await saveEvent.mutateAsync({
         groupId,
-        type: "expense",
-        amount: Number(amount),
-        category: expenseCategory,
-        description: description.trim(),
+        title: eventTitle.trim(),
+        type: eventType,
         date,
-        paidBy,
-        splitAmong: [],
+        location: eventLocation.trim() || undefined,
+        budget: eventBudget ? Number(eventBudget) : null,
+        emoji: selectedEventType.emoji,
       });
       onOpenChange(false);
-      return;
+    } catch {
+      // The mutation hook shows the error and preserves the entered values.
     }
-
-    if (tab === "item") {
-      if (!listId || !itemName.trim()) return;
-      await addItem.mutateAsync({
-        listId,
-        name: itemName.trim(),
-        category: itemCategory,
-        quantity: quantity.trim() || undefined,
-        assignedTo: assignedTo === "unassigned" ? null : assignedTo,
-      });
-      onOpenChange(false);
-      return;
-    }
-
-    if (tab === "meal") {
-      if (!mealTitle.trim()) return;
-      await saveMeal.mutateAsync({
-        groupId,
-        date,
-        mealType,
-        title: mealTitle.trim(),
-        emoji: "🍽️",
-        ingredients: ingredients
-          .split(/[\n,]/)
-          .map((item) => item.trim())
-          .filter(Boolean),
-      });
-      onOpenChange(false);
-      return;
-    }
-
-    if (!eventTitle.trim()) return;
-    await saveEvent.mutateAsync({
-      groupId,
-      title: eventTitle.trim(),
-      type: eventType,
-      date,
-      location: eventLocation.trim() || undefined,
-      budget: eventBudget ? Number(eventBudget) : null,
-      emoji: selectedEventType.emoji,
-    });
-    onOpenChange(false);
   }
 
   return (
@@ -298,7 +321,7 @@ function QuickAddDialog({
           </TabsList>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            <div className="grid gap-3 sm:grid-cols-[1fr_170px]">
+            <div className={cn("grid gap-3", tab !== "item" && "sm:grid-cols-[1fr_170px]")}>
               <div className="space-y-2">
                 <Label>Space</Label>
                 <Select value={groupId} onValueChange={setGroupId}>
@@ -314,16 +337,18 @@ function QuickAddDialog({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="quick-date">Date</Label>
-                <Input
-                  id="quick-date"
-                  type="date"
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                  required
-                />
-              </div>
+              {tab !== "item" && (
+                <div className="space-y-2">
+                  <Label htmlFor="quick-date">Date</Label>
+                  <Input
+                    id="quick-date"
+                    type="date"
+                    value={date}
+                    onChange={(event) => setDate(event.target.value)}
+                    required
+                  />
+                </div>
+              )}
             </div>
 
             <TabsContent value="expense" className="mt-0 space-y-4">
@@ -392,6 +417,19 @@ function QuickAddDialog({
             </TabsContent>
 
             <TabsContent value="item" className="mt-0 space-y-4">
+              {groupLists.length === 0 && (
+                <div className="rounded-xl border border-dashed border-border bg-cream-50 p-3 text-xs text-muted-foreground">
+                  This space has no lists yet.{" "}
+                  <Link
+                    href="/shopping/"
+                    onClick={() => onOpenChange(false)}
+                    className="font-semibold text-forest-700 underline underline-offset-2"
+                  >
+                    Create a list first
+                  </Link>
+                  .
+                </div>
+              )}
               <div className="space-y-2">
                 <Label>List</Label>
                 <Select
@@ -561,11 +599,14 @@ function QuickAddDialog({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="quick-event-budget">Budget (₹)</Label>
+                  <Label htmlFor="quick-event-budget">
+                    Budget ({currencySymbol(currency)})
+                  </Label>
                   <Input
                     id="quick-event-budget"
                     type="number"
                     min="0"
+                    step="0.01"
                     placeholder="Optional"
                     value={eventBudget}
                     onChange={(event) => setEventBudget(event.target.value)}
@@ -578,7 +619,10 @@ function QuickAddDialog({
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={pending || !groupId}>
+              <Button
+                type="submit"
+                disabled={pending || !groupId || (tab === "item" && !listId)}
+              >
                 {pending && <Loader2 className="h-4 w-4 animate-spin" />}
                 {tab === "expense"
                   ? "Log expense"

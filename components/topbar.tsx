@@ -15,7 +15,7 @@ import {
   Wifi,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
-import { countdownLabel, isWithinNextDays } from "@/lib/dates";
+import { eventCountdownLabel, isEventWithinNextDays } from "@/lib/dates";
 import { useScope } from "@/lib/scope-context";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./brand";
@@ -93,7 +93,11 @@ function SyncBadge() {
 function Notifications() {
   const { workspace, scopeGroups, matchesGroup } = useScope();
   const events = (workspace?.events ?? [])
-    .filter((event) => matchesGroup(event.groupId) && isWithinNextDays(event.date, 7))
+    .filter(
+      (event) =>
+        matchesGroup(event.groupId) &&
+        isEventWithinNextDays(event.date, event.endDate, 7),
+    )
     .sort((a, b) => a.date.localeCompare(b.date));
   const lists = (workspace?.lists ?? []).filter((list) => matchesGroup(list.groupId));
   const listIds = new Set(lists.map((list) => list.id));
@@ -133,7 +137,7 @@ function Notifications() {
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12px] font-semibold">{event.title}</span>
                 <span className="block text-[10px] text-muted-foreground">
-                  {countdownLabel(event.date)} · {event.location || "No location"}
+                  {eventCountdownLabel(event.date, event.endDate)} · {event.location || "No location"}
                 </span>
               </span>
               <CalendarHeart className="mt-1 h-3.5 w-3.5 text-muted-foreground" />
@@ -160,7 +164,7 @@ function Notifications() {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/settings/" className="justify-center text-[11px] font-semibold text-muted-foreground">
-            Notification settings
+            Open settings
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -180,8 +184,8 @@ function AccountMenu({ onInvite }: { onInvite: () => void }) {
       <DropdownMenuTrigger asChild>
         <button
           className="flex items-center gap-1.5 rounded-full p-0.5 pr-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label="Account menu"
         >
+          <span className="sr-only">Account menu</span>
           <UserAvatar
             name={displayName}
             src={profile?.avatarUrl ?? user?.avatarUrl}

@@ -61,8 +61,8 @@ export function GroupSwitcher({ compact = false }: { compact?: boolean }) {
               "group flex h-10 items-center gap-2.5 rounded-full border border-border bg-card/90 px-3 text-left shadow-sm backdrop-blur transition-all hover:border-forest-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               compact && "max-w-[190px]",
             )}
-            aria-label={`Switch space. Current: ${label}`}
           >
+            <span className="sr-only">Switch space. Current: </span>
             {isCombined ? (
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-forest-100 text-forest-700">
                 <Layers3 className="h-3.5 w-3.5" />

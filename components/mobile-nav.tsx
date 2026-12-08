@@ -36,9 +36,10 @@ export function MobileNav() {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 transition-colors",
-                active ? "text-forest-800" : "text-muted-foreground/70",
+                active ? "text-forest-800" : "text-muted-foreground",
               )}
             >
               <span

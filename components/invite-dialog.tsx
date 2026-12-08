@@ -119,36 +119,44 @@ export function InviteDialog({
   async function handleInvite(event: React.FormEvent) {
     event.preventDefault();
     if (!groupId || !email.trim()) return;
-    const result = await invite.mutateAsync({ groupId, email: email.trim(), role });
-    const origin = appBaseUrl();
-    if (result.token) {
-      setInviteLink(`${origin}/join/?token=${result.token}`);
+    try {
+      const result = await invite.mutateAsync({ groupId, email: email.trim(), role });
+      const origin = appBaseUrl();
+      if (result.token) {
+        setInviteLink(`${origin}/join/?token=${result.token}`);
+      }
+      toast.success("Invitation ready", {
+        description:
+          mode === "supabase"
+            ? `${email.trim()} can join after signing in with this email.`
+            : "Demo mode: the invite is stored locally.",
+      });
+    } catch {
+      // The mutation hook shows the error and keeps the form available.
     }
-    toast.success("Invitation ready", {
-      description:
-        mode === "supabase"
-          ? `${email.trim()} can join after signing in with this email.`
-          : "Demo mode: the invite is stored locally.",
-    });
   }
 
   async function handleManualAdd(event: React.FormEvent) {
     event.preventDefault();
     if (!groupId || !fullName.trim() || !email.trim()) return;
-    const result = await addManual.mutateAsync({
-      groupId,
-      name: fullName.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-      tempPassword,
-      role,
-    });
-    setManualResult(result);
-    toast.success(result.created ? "Account created" : "Existing account added", {
-      description: result.created
-        ? `Share the temporary password with ${result.name}.`
-        : `${result.name} can sign in with their existing password.`,
-    });
+    try {
+      const result = await addManual.mutateAsync({
+        groupId,
+        name: fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        tempPassword,
+        role,
+      });
+      setManualResult(result);
+      toast.success(result.created ? "Account created" : "Existing account added", {
+        description: result.created
+          ? `Share the temporary password with ${result.name}.`
+          : `${result.name} can sign in with their existing password.`,
+      });
+    } catch {
+      // The mutation hook shows the error and keeps the form available.
+    }
   }
 
   async function copyLink() {
@@ -187,12 +195,21 @@ export function InviteDialog({
 
   function resetManualForm() {
     setFullName("");
+    setEmail("");
     setPhone("");
     setTempPassword(generateTempPassword());
     setManualResult(null);
   }
 
+  function clearResults() {
+    setInviteLink("");
+    setManualResult(null);
+    setCopied(false);
+    setCopiedCredentials(false);
+  }
+
   const selectedGroup = groups.find((group) => group.id === groupId);
+  const resultGroup = groups.find((group) => group.id === manualResult?.groupId);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -217,7 +234,13 @@ export function InviteDialog({
             <div className="grid gap-3 sm:grid-cols-[1fr_150px]">
               <div className="space-y-2">
                 <Label>Space</Label>
-                <Select value={groupId} onValueChange={setGroupId}>
+                <Select
+                  value={groupId}
+                  onValueChange={(value) => {
+                    setGroupId(value);
+                    clearResults();
+                  }}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Choose a space" />
                   </SelectTrigger>
@@ -232,7 +255,13 @@ export function InviteDialog({
               </div>
               <div className="space-y-2">
                 <Label>Role</Label>
-                <Select value={role} onValueChange={(value) => setRole(value as GroupRole)}>
+                <Select
+                  value={role}
+                  onValueChange={(value) => {
+                    setRole(value as GroupRole);
+                    clearResults();
+                  }}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -271,7 +300,10 @@ export function InviteDialog({
                       type="email"
                       placeholder="friend@example.com"
                       value={email}
-                      onChange={(event) => setEmail(event.target.value)}
+                      onChange={(event) => {
+                          setEmail(event.target.value);
+                          clearResults();
+                        }}
                       required
                     />
                   </div>
@@ -300,6 +332,7 @@ export function InviteDialog({
                           size="icon-sm"
                           variant="outline"
                           onClick={copyLink}
+                          aria-label={copied ? "Invite link copied" : "Copy invite link"}
                         >
                           {copied ? (
                             <Check className="h-3.5 w-3.5" />
@@ -356,7 +389,7 @@ export function InviteDialog({
                       <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
                         {manualResult.name} now has access to{" "}
                         <span className="font-semibold text-foreground">
-                          {selectedGroup?.name ?? "this space"}
+                          {resultGroup?.name ?? "this space"}
                         </span>
                         {manualResult.created
                           ? ". Share these login details with them."
@@ -436,7 +469,10 @@ export function InviteDialog({
                           type="email"
                           placeholder="friend@example.com"
                           value={email}
-                          onChange={(event) => setEmail(event.target.value)}
+                          onChange={(event) => {
+                          setEmail(event.target.value);
+                          clearResults();
+                        }}
                           required
                         />
                       </div>

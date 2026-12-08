@@ -130,6 +130,30 @@ export function isWithinNextDays(value: string, days: number, from = new Date())
   return diff >= 0 && diff <= days;
 }
 
+export function isEventPast(startDate: string, endDate?: string | null, from = new Date()) {
+  return daysUntil(endDate ?? startDate, from) < 0;
+}
+
+export function isEventWithinNextDays(
+  startDate: string,
+  endDate: string | null | undefined,
+  days: number,
+  from = new Date(),
+) {
+  return !isEventPast(startDate, endDate, from) && daysUntil(startDate, from) <= days;
+}
+
+export function eventCountdownLabel(startDate: string, endDate?: string | null) {
+  const starts = daysUntil(startDate);
+  const ends = daysUntil(endDate ?? startDate);
+  if (starts < 0 && ends >= 0) {
+    if (ends === 0) return "Ends today";
+    if (ends === 1) return "Ends tomorrow";
+    return `Ends in ${ends} days`;
+  }
+  return countdownLabel(startDate);
+}
+
 export function isTodayISO(value: string) {
   return isToday(parseDate(value));
 }

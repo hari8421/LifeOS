@@ -34,12 +34,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/currency";
 import {
   calendarMatrix,
-  countdownLabel,
   daysUntil,
+  eventCountdownLabel,
   format,
   formatLongDate,
+  isEventPast,
+  isEventWithinNextDays,
   isSameMonth,
-  isWithinNextDays,
   iso,
   parseISO,
   todayISO,
@@ -87,18 +88,20 @@ export default function EventsPage() {
     [workspace?.events, groupIds],
   );
   const upcoming = React.useMemo(
-    () => events.filter((event) => daysUntil(event.date) >= 0),
+    () => events.filter((event) => !isEventPast(event.date, event.endDate)),
     [events],
   );
   const past = React.useMemo(
     () =>
       events
-        .filter((event) => daysUntil(event.date) < 0)
+        .filter((event) => isEventPast(event.date, event.endDate))
         .sort((a, b) => b.date.localeCompare(a.date)),
     [events],
   );
   const next = upcoming[0];
-  const next7 = upcoming.filter((event) => isWithinNextDays(event.date, 7));
+  const next7 = upcoming.filter((event) =>
+    isEventWithinNextDays(event.date, event.endDate, 7),
+  );
   const checklistLeft = React.useMemo(
     () =>
       upcoming.flatMap((event) => eventChecklist(workspace, event.id)).filter((item) => !item.done)
@@ -119,7 +122,11 @@ export default function EventsPage() {
 
   const today = todayISO();
   const monthKey = format(monthAnchor, "yyyy-MM");
-  const monthEvents = events.filter((event) => event.date.slice(0, 7) === monthKey);
+  const monthEvents = events.filter(
+    (event) =>
+      event.date.slice(0, 7) <= monthKey &&
+      (event.endDate ?? event.date).slice(0, 7) >= monthKey,
+  );
   const days = calendarMatrix(monthAnchor);
 
   function openNew(date?: string) {
@@ -239,7 +246,7 @@ export default function EventsPage() {
                         {next.emoji} {eventTypeMeta(next.type).label}
                       </span>
                       <span className="rounded-full bg-clay-500/20 px-2 py-0.5 text-[9px] font-bold text-clay-200">
-                        {countdownLabel(next.date)}
+                        {eventCountdownLabel(next.date, next.endDate)}
                       </span>
                     </div>
                     <h2 className="mt-1.5 font-display text-[1.8rem] leading-tight tracking-[-0.02em] text-cream-50">
@@ -270,6 +277,7 @@ export default function EventsPage() {
                     <Progress
                       value={next.budget ? percent(nextSpend, next.budget) : 0}
                       className="mt-1.5 h-1 bg-white/10"
+                      aria-label={`Budget used for ${next.title}`}
                     />
                   </div>
                   <div className="rounded-xl bg-white/[0.06] p-2.5">
@@ -284,6 +292,7 @@ export default function EventsPage() {
                     <Progress
                       value={percent(nextDone, nextChecklist.length)}
                       className="mt-1.5 h-1 bg-white/10"
+                      aria-label={`Checklist completion for ${next.title}`}
                     />
                   </div>
                 </div>
@@ -346,7 +355,11 @@ export default function EventsPage() {
             tint="bg-clay-100 text-clay-700"
             label="Next 7 days"
             value={String(next7.length)}
-            hint={next7.length ? countdownLabel(next7[0].date) : "A quiet week"}
+            hint={
+              next7.length
+                ? eventCountdownLabel(next7[0].date, next7[0].endDate)
+                : "A quiet week"
+            }
           />
           <MiniStat
             icon={Wallet}
@@ -372,6 +385,7 @@ export default function EventsPage() {
               <button
                 key={item.value}
                 onClick={() => setView(item.value)}
+                aria-pressed={view === item.value}
                 className={cn(
                   "rounded-full px-3 py-1.5 text-[11px] font-bold transition-all",
                   view === item.value
@@ -552,7 +566,9 @@ export default function EventsPage() {
                 const key = iso(day);
                 const inMonth = isSameMonth(day, monthAnchor);
                 const isToday = key === today;
-                const dayEvents = events.filter((event) => event.date === key);
+                const dayEvents = events.filter(
+                  (event) => event.date <= key && (event.endDate ?? event.date) >= key,
+                );
                 return (
                   <div
                     key={key}
@@ -560,6 +576,7 @@ export default function EventsPage() {
                     tabIndex={0}
                     onClick={() => openNew(key)}
                     onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget) return;
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
                         openNew(key);
@@ -679,7 +696,7 @@ export default function EventsPage() {
                     checklist={eventChecklist(workspace, event.id)}
                     currency={currency}
                     onOpen={() => setDetailEventId(event.id)}
-                    muted={daysUntil(event.date) < 0}
+                    muted={isEventPast(event.date, event.endDate)}
                   />
                 ))}
               </div>
@@ -819,7 +836,7 @@ function EventCard({
                   : "bg-forest-100 text-forest-700",
             )}
           >
-            {countdownLabel(event.date)}
+            {eventCountdownLabel(event.date, event.endDate)}
           </span>
           {groupName && (
             <span
@@ -863,7 +880,11 @@ function EventCard({
               </span>
               <span>{budgetProgress}%</span>
             </div>
-            <Progress value={budgetProgress} className="mt-1 h-1 bg-cream-200" />
+            <Progress
+              value={budgetProgress}
+              className="mt-1 h-1 bg-cream-200"
+              aria-label={`Budget used for ${event.title}`}
+            />
           </div>
         ) : (
           <div className="flex items-center gap-1.5 text-[9px] font-medium text-muted-foreground">

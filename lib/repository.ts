@@ -30,6 +30,7 @@ export interface NewListInput {
 }
 
 export interface NewMealPlanInput {
+  id?: ID;
   groupId: ID;
   date: string;
   mealType: MealType;
@@ -144,6 +145,15 @@ export interface WorkspaceRepo {
   toggleChecklistItem(input: { itemId: ID; done: boolean }): Promise<Workspace | void>;
   deleteChecklistItem(itemId: ID): Promise<Workspace | void>;
   resetDemo?(): Workspace;
+}
+
+export function cleanIngredientList(ingredients: string[]) {
+  const unique = new Map<string, string>();
+  ingredients.forEach((ingredient) => {
+    const name = ingredient.trim();
+    if (name) unique.set(name.toLowerCase(), name);
+  });
+  return Array.from(unique.values());
 }
 
 export function guessShoppingCategory(name: string): ShoppingCategory {

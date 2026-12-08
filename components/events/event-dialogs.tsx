@@ -14,8 +14,9 @@ import {
 } from "lucide-react";
 import { currencySymbol, formatCurrency } from "@/lib/currency";
 import {
-  countdownLabel,
   daysUntil,
+  eventCountdownLabel,
+  isEventPast,
   formatFullDate,
   formatLongDate,
   todayISO,
@@ -341,7 +342,7 @@ export function EventDetailDialog({
   if (!event || !typeMeta) return null;
 
   const days = daysUntil(event.date);
-  const isPast = days < 0;
+  const isPast = isEventPast(event.date, event.endDate);
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
@@ -405,7 +406,7 @@ export function EventDetailDialog({
                 isPast ? "text-muted-foreground" : days <= 7 ? "text-clay-700" : "text-forest-950",
               )}
             >
-              {countdownLabel(event.date)}
+              {eventCountdownLabel(event.date, event.endDate)}
             </p>
           </div>
           <div className="rounded-2xl bg-cream-50 p-3">
@@ -449,11 +450,12 @@ export function EventDetailDialog({
           <Progress
             value={budget ? budgetProgress : 0}
             className="mt-2.5 h-1.5 bg-cream-200"
+            aria-label={`Budget used for ${event.title}`}
           />
           <div className="mt-1.5 flex items-center justify-between text-[9px] font-medium text-muted-foreground">
             <span>
               {budget
-                ? budgetProgress > 100
+                ? spend > budget
                   ? `${formatCurrency(spend - budget, currency)} over budget`
                   : `${formatCurrency(budget - spend, currency)} left`
                 : "No budget set for this event"}
@@ -484,7 +486,11 @@ export function EventDetailDialog({
             </span>
           </div>
           {checklist.length > 0 && (
-            <Progress value={progress} className="mt-2 h-1.5 bg-cream-200" />
+            <Progress
+              value={progress}
+              className="mt-2 h-1.5 bg-cream-200"
+              aria-label={`Checklist completion for ${event.title}`}
+            />
           )}
 
           <div className="mt-3 space-y-1">
@@ -510,7 +516,7 @@ export function EventDetailDialog({
                 </span>
                 <button
                   onClick={() => deleteChecklist.mutate(item.id)}
-                  className="rounded-full p-1 text-muted-foreground/40 opacity-100 transition-all hover:bg-clay-50 hover:text-clay-700 sm:opacity-0 sm:group-hover/check:opacity-100"
+                  className="rounded-full p-1 text-muted-foreground/60 opacity-100 transition-all hover:bg-clay-50 hover:text-clay-700 focus-visible:opacity-100 group-focus-within/check:opacity-100 sm:opacity-0 sm:group-hover/check:opacity-100"
                   aria-label={`Delete ${item.title}`}
                 >
                   <Trash2 className="h-3 w-3" />

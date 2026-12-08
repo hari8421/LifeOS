@@ -638,7 +638,7 @@ export default function SettingsPage() {
                 <ol className="space-y-2">
                   {[
                     "Create a free Supabase project.",
-                    "Run supabase/migrations/20261205000000_init.sql in the SQL editor.",
+                    "Run every file in supabase/migrations/ in filename order in the SQL editor.",
                     "Add the two environment variables below and restart the app.",
                   ].map((step, index) => (
                     <li key={step} className="flex items-start gap-2.5">

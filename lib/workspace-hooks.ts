@@ -126,7 +126,8 @@ export function useChangePassword() {
       });
     },
     onError: (error) => {
-      toast.error("Could not update your password", {
+      const partialSuccess = error.message.startsWith("Your password was changed");
+      toast.error(partialSuccess ? "Password changed with a warning" : "Could not update your password", {
         description: error.message || "Please try again.",
       });
     },

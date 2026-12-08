@@ -20,9 +20,18 @@ export function RealtimeSync() {
   const listIds = workspace?.lists.map((list) => list.id).join(",") ?? "";
   const eventIds = workspace?.events.map((event) => event.id).join(",") ?? "";
   const transactionIds = workspace?.transactions.map((transaction) => transaction.id).join(",") ?? "";
+  const profileIds = workspace
+    ? Array.from(
+        new Set(
+          [workspace.profile.id, ...workspace.members.map((member) => member.userId)].filter(
+            (id): id is string => Boolean(id),
+          ),
+        ),
+      ).join(",")
+    : "";
 
   React.useEffect(() => {
-    if (mode !== "supabase" || !supabase || !user || !groupIds) return;
+    if (mode !== "supabase" || !supabase || !user) return;
 
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const invalidate = () => {
@@ -35,6 +44,31 @@ export function RealtimeSync() {
     };
 
     const channel = supabase.channel(`lifeos-sync-${user.id}`);
+
+    // Membership grants can arrive before the new group is in our workspace.
+    channel.on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "group_members",
+        filter: `user_id=eq.${user.id}`,
+      },
+      invalidate,
+    );
+
+    if (profileIds) {
+      channel.on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "profiles",
+          filter: `id=in.(${profileIds})`,
+        },
+        invalidate,
+      );
+    }
 
     const scopedTables: Array<[string, string, string | undefined]> = [
       ["groups", "id", groupIds],
@@ -106,7 +140,7 @@ export function RealtimeSync() {
       if (timeout) clearTimeout(timeout);
       if (supabase) supabase.removeChannel(channel);
     };
-  }, [groupIds, listIds, eventIds, transactionIds, mode, queryClient, user]);
+  }, [groupIds, listIds, eventIds, transactionIds, profileIds, mode, queryClient, user]);
 
   return null;
 }

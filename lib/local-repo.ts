@@ -3,6 +3,7 @@ import { createDemoWorkspace } from "./demo-data";
 import type { ID, Workspace } from "./types";
 import { uid, nameFromEmail } from "./utils";
 import {
+  cleanIngredientList,
   guessShoppingCategory,
   type InviteResult,
   type WorkspaceRepo,
@@ -71,16 +72,30 @@ export const localRepo: WorkspaceRepo = {
   },
 
   async updateProfile(patch) {
-    return mutate((workspace) => ({
-      ...workspace,
-      profile: {
+    return mutate((workspace) => {
+      const profile = {
         ...workspace.profile,
         ...(patch.name !== undefined ? { name: patch.name } : {}),
         ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
         ...(patch.currency !== undefined ? { currency: patch.currency } : {}),
         ...(patch.avatarUrl !== undefined ? { avatarUrl: patch.avatarUrl } : {}),
-      },
-    }));
+      };
+      return {
+        ...workspace,
+        profile,
+        members: workspace.members.map((member) =>
+          member.userId === profile.id
+            ? {
+                ...member,
+                name: profile.name,
+                email: profile.email,
+                phone: profile.phone,
+                avatarUrl: profile.avatarUrl,
+              }
+            : member,
+        ),
+      };
+    });
   },
 
   async createGroup({ name, emoji, color }) {
@@ -304,19 +319,30 @@ export const localRepo: WorkspaceRepo = {
 
   async saveMealPlan(input) {
     return mutate((workspace) => {
-      const existing = workspace.mealPlans.find(
+      const current = input.id
+        ? workspace.mealPlans.find((plan) => plan.id === input.id)
+        : undefined;
+      if (input.id && !current) throw new Error("This meal no longer exists. Please reopen it.");
+      const conflict = workspace.mealPlans.find(
         (plan) =>
+          plan.id !== input.id &&
           plan.groupId === input.groupId &&
           plan.date === input.date &&
           plan.mealType === input.mealType,
       );
-      if (existing) {
+      if (conflict) {
+        throw new Error(`${conflict.title} is already planned for this slot.`);
+      }
+      if (current) {
         return {
           ...workspace,
           mealPlans: workspace.mealPlans.map((plan) =>
-            plan.id === existing.id
+            plan.id === current.id
               ? {
                   ...plan,
+                  groupId: input.groupId,
+                  date: input.date,
+                  mealType: input.mealType,
                   title: input.title,
                   emoji: input.emoji,
                   ingredients: input.ingredients,
@@ -378,13 +404,14 @@ export const localRepo: WorkspaceRepo = {
     return mutate((workspace) => ({
       ...workspace,
       mealTemplates: workspace.mealTemplates.filter((template) => template.id !== templateId),
+      mealPlans: workspace.mealPlans.map((plan) =>
+        plan.templateId === templateId ? { ...plan, templateId: null } : plan,
+      ),
     }));
   },
 
   async sendIngredientsToShoppingList({ groupId, ingredients, listId }) {
-    const clean = Array.from(
-      new Set(ingredients.map((item) => item.trim()).filter(Boolean)),
-    );
+    const clean = cleanIngredientList(ingredients);
     if (!clean.length) return { added: 0 };
 
     let added = 0;
@@ -506,9 +533,10 @@ export const localRepo: WorkspaceRepo = {
   },
 
   async setBudget({ groupId, month, amount }) {
+    const canonicalMonth = `${month.slice(0, 7)}-01`;
     return mutate((workspace) => {
       const existing = workspace.budgets.find(
-        (budget) => budget.groupId === groupId && budget.month === month,
+        (budget) => budget.groupId === groupId && budget.month.slice(0, 7) === month.slice(0, 7),
       );
       if (existing) {
         return {
@@ -525,7 +553,7 @@ export const localRepo: WorkspaceRepo = {
           {
             id: uid("b"),
             groupId,
-            month,
+            month: canonicalMonth,
             amount,
             createdBy: workspace.profile.id,
           },
@@ -561,6 +589,9 @@ export const localRepo: WorkspaceRepo = {
       ...workspace,
       events: workspace.events.filter((event) => event.id !== eventId),
       checklist: workspace.checklist.filter((item) => item.eventId !== eventId),
+      transactions: workspace.transactions.map((transaction) =>
+        transaction.eventId === eventId ? { ...transaction, eventId: null } : transaction,
+      ),
     }));
   },
 

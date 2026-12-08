@@ -101,6 +101,8 @@ export default function FinancesPage() {
   const currency = workspace?.profile.currency ?? "INR";
   const currentMonth = monthKey();
   const isCurrentMonth = month === currentMonth;
+  const isFutureMonth = month > currentMonth;
+  const hasBudget = monthly.budgets.length > 0;
 
   const filteredTransactions = React.useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -285,7 +287,7 @@ export default function FinancesPage() {
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <MoneyStat
           label="Monthly budget"
-          value={formatCurrency(monthly.budget, currency, { compact: true })}
+          value={hasBudget ? formatCurrency(monthly.budget, currency, { compact: true }) : "Not set"}
           hint={
             monthly.budgets.length
               ? `${monthly.budgets.length} space${monthly.budgets.length === 1 ? "" : "s"} contributing`
@@ -299,25 +301,29 @@ export default function FinancesPage() {
         <MoneyStat
           label="Spent"
           value={formatCurrency(monthly.spent, currency, { compact: true })}
-          hint={`${monthly.progress}% of the month's budget`}
+          hint={hasBudget ? `${monthly.progress}% of the month's budget` : "No budget set for this month"}
           icon={ArrowUpRight}
           tint="bg-clay-100 text-clay-700"
           progress={monthly.progress}
           bar={monthly.progress > 90 ? "bg-clay-500" : "bg-clay-400"}
         />
         <MoneyStat
-          label={monthly.remaining >= 0 ? "Left to spend" : "Over budget"}
-          value={formatCurrency(Math.abs(monthly.remaining), currency, { compact: true })}
+          label={hasBudget ? (monthly.remaining >= 0 ? "Left to spend" : "Over budget") : "Budget remaining"}
+          value={
+            hasBudget
+              ? formatCurrency(Math.abs(monthly.remaining), currency, { compact: true })
+              : "Not set"
+          }
           hint={
-            monthly.budget
-              ? `${formatCurrency(Math.max(monthly.budget - monthly.spent, 0), currency, {
-                  compact: true,
-                })} of breathing room`
-              : "Set a budget to see this"
+            hasBudget
+              ? monthly.remaining >= 0
+                ? `${formatCurrency(monthly.remaining, currency, { compact: true })} of breathing room`
+                : `${formatCurrency(Math.abs(monthly.remaining), currency, { compact: true })} above your budget`
+              : `${formatCurrency(monthly.spent, currency, { compact: true })} spent this month`
           }
           icon={Sparkles}
           tint="bg-ochre-100 text-ochre-700"
-          progress={monthly.budget ? Math.min(monthly.progress, 100) : 0}
+          progress={hasBudget ? Math.min(monthly.progress, 100) : 0}
           bar="bg-ochre-400"
         />
         <MoneyStat
@@ -662,6 +668,7 @@ export default function FinancesPage() {
                       <Progress
                         value={budget ? progress : 0}
                         className="mt-1.5 h-1 bg-cream-200"
+                        aria-label={`${group.name} budget used`}
                       />
                     </button>
                   );
@@ -691,23 +698,31 @@ export default function FinancesPage() {
                 }
               />
               <InsightRow
-                label="Daily average"
+                label={isFutureMonth ? "Scheduled daily avg." : "Daily average"}
                 value={formatCurrency(dailyAverage, currency)}
-                detail={`Across ${elapsedDays} day${elapsedDays === 1 ? "" : "s"}`}
+                detail={
+                  isFutureMonth
+                    ? `Across all ${daysInMonth} days`
+                    : `Across ${elapsedDays} day${elapsedDays === 1 ? "" : "s"}`
+                }
               />
               <InsightRow
                 label="Budget pace"
                 value={
-                  monthly.budget
-                    ? monthly.progress > percent(elapsedDays, daysInMonth) + 10
-                      ? "A little fast"
-                      : "On track"
-                    : "No budget"
+                  isFutureMonth
+                    ? "Not started"
+                    : hasBudget
+                      ? monthly.progress > percent(elapsedDays, daysInMonth) + 10
+                        ? "A little fast"
+                        : "On track"
+                      : "No budget"
                 }
                 detail={
-                  monthly.budget
-                    ? `${monthly.progress}% used, ${percent(elapsedDays, daysInMonth)}% of the month gone`
-                    : "Set one to track your pace"
+                  isFutureMonth
+                    ? "This month has not started"
+                    : hasBudget
+                      ? `${monthly.progress}% used, ${percent(elapsedDays, daysInMonth)}% of the month gone`
+                      : "Set one to track your pace"
                 }
               />
             </div>
@@ -868,7 +883,7 @@ function TransactionRow({
         )}
       >
         {isIncome ? "+" : "−"}
-        {formatCurrency(transaction.amount, currency)}
+        {formatCurrency(transaction.amount, transaction.currency || currency)}
       </span>
 
       <DropdownMenu>
@@ -876,7 +891,7 @@ function TransactionRow({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="h-7 w-7 text-muted-foreground opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100"
+            className="h-7 w-7 text-muted-foreground opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100"
             aria-label={`Actions for ${transaction.description}`}
           >
             <MoreHorizontal className="h-3.5 w-3.5" />

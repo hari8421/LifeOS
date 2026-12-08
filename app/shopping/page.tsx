@@ -493,7 +493,11 @@ export default function ShoppingPage() {
             </div>
 
             <div className="mt-4 flex items-center gap-3">
-              <Progress value={summary.progress} className="h-1.5 flex-1 bg-cream-200" />
+              <Progress
+                value={summary.progress}
+                className="h-1.5 flex-1 bg-cream-200"
+                aria-label={selectedList ? `${selectedList.name} completion` : "List completion"}
+              />
               <span className="w-9 text-right text-[10px] font-bold text-muted-foreground">
                 {summary.progress}%
               </span>
@@ -846,7 +850,7 @@ function ItemRow({
       )}
       <button
         onClick={onDelete}
-        className="mt-0.5 rounded-full p-1.5 text-muted-foreground/40 opacity-60 transition-all hover:bg-clay-50 hover:text-clay-700 sm:opacity-0 sm:group-hover/item:opacity-100"
+        className="mt-0.5 rounded-full p-1.5 text-muted-foreground/60 opacity-60 transition-all hover:bg-clay-50 hover:text-clay-700 focus-visible:opacity-100 group-focus-within/item:opacity-100 sm:opacity-0 sm:group-hover/item:opacity-100"
         aria-label={`Delete ${item.name}`}
       >
         <Trash2 className="h-3.5 w-3.5" />
