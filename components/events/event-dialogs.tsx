@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   CalendarHeart,
+  CalendarPlus,
   Check,
   CirclePlus,
   Loader2,
@@ -12,6 +13,8 @@ import {
   Trash2,
   Wallet,
 } from "lucide-react";
+import { toast } from "sonner";
+import { downloadEventCalendar } from "@/lib/calendar";
 import { currencySymbol, formatCurrency } from "@/lib/currency";
 import {
   daysUntil,
@@ -332,6 +335,14 @@ export function EventDetailDialog({
     if (!open) setNewItem("");
   }, [open]);
 
+  function handleCalendarDownload() {
+    if (!event) return;
+    const filename = downloadEventCalendar(event, group?.name);
+    toast.success("Calendar file downloaded", {
+      description: `${filename} can be opened in Apple Calendar, Google Calendar or Outlook.`,
+    });
+  }
+
   async function handleAddChecklist(formEvent: React.FormEvent) {
     formEvent.preventDefault();
     if (!event || !newItem.trim()) return;
@@ -574,6 +585,10 @@ export function EventDetailDialog({
             >
               <Trash2 className="h-4 w-4" />
               Delete
+            </Button>
+            <Button type="button" variant="outline" onClick={handleCalendarDownload}>
+              <CalendarPlus className="h-4 w-4" />
+              Add to calendar
             </Button>
             <Button type="button" variant="outline" onClick={() => onLogExpense(event)}>
               <Wallet className="h-4 w-4" />

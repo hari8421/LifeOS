@@ -98,6 +98,14 @@ export default function FinancesPage() {
     [settlements, workspace?.profile.id],
   );
 
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const targetMonth = params.get("month");
+    const targetQuery = params.get("q");
+    if (targetMonth && /^\d{4}-\d{2}$/.test(targetMonth)) setMonth(targetMonth);
+    if (targetQuery) setSearch(targetQuery);
+  }, []);
+
   const currency = workspace?.profile.currency ?? "INR";
   const currentMonth = monthKey();
   const isCurrentMonth = month === currentMonth;
@@ -175,7 +183,7 @@ export default function FinancesPage() {
     }
   }
 
-  if (isError) {
+  if (isError && !workspace) {
     return (
       <div className="grid min-h-[50vh] place-items-center">
         <div className="max-w-md text-center">

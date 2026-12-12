@@ -37,6 +37,7 @@ import {
   format,
   formatLongDate,
   iso,
+  parseDate,
   todayISO,
   weekDates,
   weekRangeLabel,
@@ -80,6 +81,14 @@ export default function MealsPage() {
     groups.find((group) => !group.isPersonal)?.id ??
     groups[0]?.id ??
     "";
+
+  React.useEffect(() => {
+    const target = new URLSearchParams(window.location.search).get("date");
+    if (target && /^\d{4}-\d{2}-\d{2}$/.test(target)) {
+      setAnchor(parseDate(target));
+      setSelectedDay(target);
+    }
+  }, []);
 
   React.useEffect(() => {
     if (!weekKeys.includes(selectedDay)) {
@@ -193,7 +202,7 @@ export default function MealsPage() {
     setDeleteTemplateId(null);
   }
 
-  if (isError) {
+  if (isError && !workspace) {
     return (
       <div className="grid min-h-[50vh] place-items-center">
         <div className="max-w-md text-center">

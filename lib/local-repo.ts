@@ -17,34 +17,53 @@ interface StoredWorkspace {
   workspace: Workspace;
 }
 
+let memoryWorkspace: Workspace | null = null;
+let storageUnavailable = false;
+
+export function isLocalWorkspacePersistent() {
+  return !storageUnavailable;
+}
+
 function canUseStorage() {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  try {
+    return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  } catch {
+    return false;
+  }
 }
 
 function persist(workspace: Workspace) {
-  if (!canUseStorage()) return;
+  memoryWorkspace = workspace;
+  if (!canUseStorage()) {
+    storageUnavailable = true;
+    return;
+  }
   try {
     const payload: StoredWorkspace = { version: STORAGE_VERSION, workspace };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    storageUnavailable = false;
   } catch {
-    // Storage can be unavailable in private mode; the in-memory query cache
-    // still keeps the current session usable.
+    // Continue from the same in-memory snapshot instead of losing each edit.
+    storageUnavailable = true;
   }
 }
 
 export function readLocalWorkspace(): Workspace {
-  if (!canUseStorage()) return createDemoWorkspace();
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as StoredWorkspace;
-      if (parsed?.version === STORAGE_VERSION && parsed.workspace?.profile) {
-        return parsed.workspace;
+  if (canUseStorage() && !storageUnavailable) {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as StoredWorkspace;
+        if (parsed?.version === STORAGE_VERSION && parsed.workspace?.profile) {
+          memoryWorkspace = parsed.workspace;
+          return parsed.workspace;
+        }
       }
+    } catch {
+      storageUnavailable = true;
     }
-  } catch {
-    // fall through to a clean seed
   }
+  if (memoryWorkspace) return memoryWorkspace;
   const seeded = createDemoWorkspace();
   persist(seeded);
   return seeded;

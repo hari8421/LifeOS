@@ -25,8 +25,9 @@ export function CreateGroupDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { setGroupScope } = useScope();
+  const { groups, setGroupScope } = useScope();
   const createGroup = useCreateGroup();
+  const pendingGroup = React.useRef<{ ids: Set<string>; name: string } | null>(null);
   const [name, setName] = React.useState("");
   const [emoji, setEmoji] = React.useState("🏡");
   const [color, setColor] = React.useState("sage");
@@ -39,21 +40,33 @@ export function CreateGroupDialog({
     }
   }, [open]);
 
+  React.useEffect(() => {
+    const pending = pendingGroup.current;
+    if (!pending) return;
+    const created = groups.find(
+      (group) => !pending.ids.has(group.id) && group.name === pending.name && !group.isPersonal,
+    );
+    if (created) {
+      setGroupScope(created.id);
+      pendingGroup.current = null;
+    }
+  }, [groups, setGroupScope]);
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!name.trim()) return;
-    const result = await createGroup.mutateAsync({
-      name: name.trim(),
-      emoji,
-      color,
-    });
-    if (result && "groups" in result) {
-      const created = [...result.groups]
-        .reverse()
-        .find((group) => group.name === name.trim() && !group.isPersonal);
-      if (created) setGroupScope(created.id);
+    const trimmedName = name.trim();
+    pendingGroup.current = {
+      ids: new Set(groups.map((group) => group.id)),
+      name: trimmedName,
+    };
+    try {
+      await createGroup.mutateAsync({ name: trimmedName, emoji, color });
+      onOpenChange(false);
+    } catch {
+      pendingGroup.current = null;
+      // The mutation hook shows the error and preserves the entered name.
     }
-    onOpenChange(false);
   }
 
   return (

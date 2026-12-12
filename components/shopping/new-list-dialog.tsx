@@ -35,8 +35,9 @@ export function NewListDialog({
   onOpenChange: (open: boolean) => void;
   onCreated?: (listId: string) => void;
 }) {
-  const { groups, activeGroup, personalGroup } = useScope();
+  const { groups, activeGroup, personalGroup, workspace } = useScope();
   const createList = useCreateList();
+  const pendingList = React.useRef<{ ids: Set<string>; groupId: string; name: string } | null>(null);
   const [name, setName] = React.useState("");
   const [groupId, setGroupId] = React.useState("");
   const [kind, setKind] = React.useState<ListKind>("shopping");
@@ -65,23 +66,37 @@ export function NewListDialog({
     setColor(next === "todo" ? "ochre" : "sage");
   }
 
+  React.useEffect(() => {
+    const pending = pendingList.current;
+    if (!pending) return;
+    const created = (workspace?.lists ?? []).find(
+      (list) =>
+        !pending.ids.has(list.id) &&
+        list.groupId === pending.groupId &&
+        list.name === pending.name,
+    );
+    if (created) {
+      onCreated?.(created.id);
+      pendingList.current = null;
+    }
+  }, [workspace?.lists, onCreated]);
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!name.trim() || !groupId) return;
-    const result = await createList.mutateAsync({
+    const trimmedName = name.trim();
+    pendingList.current = {
+      ids: new Set((workspace?.lists ?? []).map((list) => list.id)),
       groupId,
-      name: name.trim(),
-      emoji,
-      color,
-      kind,
-    });
-    if (result && "lists" in result) {
-      const created = [...result.lists]
-        .reverse()
-        .find((list) => list.groupId === groupId && list.name === name.trim());
-      if (created) onCreated?.(created.id);
+      name: trimmedName,
+    };
+    try {
+      await createList.mutateAsync({ groupId, name: trimmedName, emoji, color, kind });
+      onOpenChange(false);
+    } catch {
+      pendingList.current = null;
+      // The mutation hook shows the error and preserves the entered name.
     }
-    onOpenChange(false);
   }
 
   const activeColor = GROUP_COLORS.find((item) => item.value === color) ?? GROUP_COLORS[0];

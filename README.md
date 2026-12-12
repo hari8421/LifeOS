@@ -13,21 +13,24 @@ money and events across personal and group spaces.
 - **Dashboard.** Today’s meals, shopping progress, upcoming events, monthly
   budget and quick actions, all in one glance.
 - **Lists & to-dos.** Shopping and task lists with categories, quantities,
-  assignees, live check-off, completed history and “clear completed”.
+  assignees, live check-off, completed history, “clear completed” and sharing
+  through the native share sheet or clipboard.
 - **Meal planner.** A seven-day breakfast/lunch/dinner/snacks grid, saved meal
   ideas, week navigation and one-tap “send ingredients to shopping”.
 - **Finances.** Monthly budgets by space, income/expense tracking, category
   breakdown, split expenses and a who-owes-whom settlement view.
 - **Events & functions.** Upcoming/past lists plus a month calendar, countdowns,
-  per-event budgets, spending and checklists.
+  per-event budgets, spending, checklists and `.ics` calendar export.
 - **Spaces & invites.** Create groups, invite by email or link, roles for
   owner/admin/member, and a join flow that accepts invite tokens.
 - **No email? Add manually.** Space admins can create a confirmed account with
   a name, email, mobile number and temporary password, then share the login
   details. Members can change the password in **Settings → Password**.
+- **Find anything fast.** Press **Ctrl/⌘ K** to search lists, items, meals,
+  events, transactions and people, with keyboard navigation and direct links.
 - **Offline first.** Demo mode works with no backend. With Supabase configured,
   TanStack Query persists a local snapshot and Supabase Realtime keeps devices
-  in sync.
+  in sync. Cached pages stay usable when a refresh fails.
 - **Native-ready.** Capacitor 9 for Android, Tauri 2 for macOS/Windows, safe-area
   aware layout, bundled fonts and a web app manifest.
 
@@ -98,7 +101,8 @@ capacitor.config.ts   Capacitor app id, web dir and plugin config
 
 Warm cream, forest and clay; Fraunces display type with Manrope for body copy.
 Fonts are bundled locally in `public/fonts/`, so the app renders the same
-offline and inside native webviews.
+offline and inside native webviews. Subtle page and search-result motion is
+disabled automatically when the device requests reduced motion.
 
 ---
 

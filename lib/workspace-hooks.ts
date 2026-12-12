@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "./auth-context";
-import { localRepo } from "./local-repo";
+import { isLocalWorkspacePersistent, localRepo } from "./local-repo";
 import { supabaseRepo } from "./supabase-repo";
 import type {
   AddMemberManualInput,
@@ -91,6 +91,13 @@ function useWorkspaceMutation<TArgs>(
     onSuccess: (result, args) => {
       if (isWorkspace(result)) queryClient.setQueryData(key, result);
       else queryClient.invalidateQueries({ queryKey: key });
+      const sessionOnly = repo === localRepo && !isLocalWorkspacePersistent();
+      if (sessionOnly) {
+        toast.warning("Saved for this session only", {
+          description: "Browser storage is unavailable. Enable site storage or connect Supabase to keep changes after closing.",
+        });
+        return;
+      }
       if (options.successMessage) {
         const message =
           typeof options.successMessage === "function"

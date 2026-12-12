@@ -114,6 +114,11 @@ export default function EventsPage() {
   const detailEvent = events.find((event) => event.id === detailEventId) ?? null;
   const deleteTarget = events.find((event) => event.id === deleteEventId);
 
+  React.useEffect(() => {
+    const target = new URLSearchParams(window.location.search).get("event");
+    if (target) setDetailEventId(target);
+  }, []);
+
   const defaultGroup =
     activeGroup?.id ??
     personalGroup?.id ??
@@ -151,7 +156,7 @@ export default function EventsPage() {
     setDeleteEventId(null);
   }
 
-  if (isError) {
+  if (isError && !workspace) {
     return (
       <div className="grid min-h-[50vh] place-items-center">
         <div className="max-w-md text-center">

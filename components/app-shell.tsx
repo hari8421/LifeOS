@@ -68,7 +68,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
           <main className="mx-auto w-full max-w-[1500px] px-4 pb-32 pt-5 sm:px-6 md:px-8 md:pb-28 md:pt-7">
-            {children}
+            <div key={pathname} className="page-enter">
+              {children}
+            </div>
           </main>
         </div>
         <MobileNav />

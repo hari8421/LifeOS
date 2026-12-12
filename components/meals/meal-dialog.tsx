@@ -139,7 +139,13 @@ export function MealDialog({
         notes: notes.trim() || undefined,
         templateId: template?.id ?? plan?.templateId ?? null,
       });
-      if (saveAsTemplate) {
+    } catch {
+      // The meal was not saved, so the form can safely be retried.
+      return;
+    }
+
+    if (saveAsTemplate) {
+      try {
         await saveTemplate.mutateAsync({
           groupId,
           name: title.trim(),
@@ -147,11 +153,13 @@ export function MealDialog({
           defaultMealType: mealType,
           ingredients: parsedIngredients,
         });
+      } catch {
+        // The meal is already saved; close rather than arming a duplicate retry.
+        onClose();
+        return;
       }
-      onClose();
-    } catch {
-      // The mutation hook shows the error and keeps the entered meal intact.
     }
+    onClose();
   }
 
   async function handleSendIngredients() {

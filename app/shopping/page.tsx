@@ -9,6 +9,7 @@ import {
   ListChecks,
   MoreHorizontal,
   Plus,
+  Share2,
   ShoppingBasket,
   Sparkles,
   Trash2,
@@ -49,6 +50,7 @@ import {
   shoppingCategoryMeta,
 } from "@/lib/meta";
 import { useScope } from "@/lib/scope-context";
+import { shareOrCopyText } from "@/lib/share";
 import {
   memberFor,
   scopeItems,
@@ -92,6 +94,7 @@ export default function ShoppingPage() {
   const [composerListId, setComposerListId] = React.useState("");
   const inputRef = React.useRef<HTMLInputElement>(null);
   const composerRef = React.useRef<HTMLDivElement>(null);
+  const searchTargetHandled = React.useRef(false);
 
   const groupIds = React.useMemo(
     () => new Set(scopeGroups.map((group) => group.id)),
@@ -131,6 +134,25 @@ export default function ShoppingPage() {
       setSelectedListId("all");
     }
   }, [lists, selectedListId]);
+
+  React.useEffect(() => {
+    if (searchTargetHandled.current || !lists.length) return;
+    const params = new URLSearchParams(window.location.search);
+    const target = params.get("list");
+    const targetItem = params.get("item");
+    if (target && lists.some((list) => list.id === target)) setSelectedListId(target);
+    const item = allItems.find((entry) => entry.id === targetItem);
+    if (item) {
+      if (item.checked) setShowCompleted(true);
+      window.setTimeout(() => {
+        document.querySelector(`[data-item-id="${CSS.escape(item.id)}"]`)?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      }, 300);
+    }
+    searchTargetHandled.current = true;
+  }, [lists, allItems]);
 
   React.useEffect(() => {
     if (selectedList) {
@@ -208,7 +230,9 @@ export default function ShoppingPage() {
       if (selectedList) {
         await clearCompleted.mutateAsync(selectedList.id);
       } else {
-        await Promise.all(lists.map((list) => clearCompleted.mutateAsync(list.id)));
+        for (const list of lists) {
+          await clearCompleted.mutateAsync(list.id);
+        }
       }
       setClearOpen(false);
     } finally {
@@ -223,11 +247,36 @@ export default function ShoppingPage() {
     setSelectedListId("all");
   }
 
+  async function shareLists() {
+    const sharedLists = selectedList ? [selectedList] : lists;
+    const sections = sharedLists.map((list) => {
+      const group = groups.find((entry) => entry.id === list.groupId);
+      const rows = allItems
+        .filter((item) => item.listId === list.id)
+        .sort((a, b) => Number(a.checked) - Number(b.checked) || a.name.localeCompare(b.name))
+        .map((item) => {
+          const quantity = [item.quantity, item.unit].filter(Boolean).join(" ");
+          return `${item.checked ? "✓" : "○"} ${item.name}${quantity ? ` — ${quantity}` : ""}`;
+        });
+      return `${list.emoji} ${list.name}${group ? ` · ${group.name}` : ""}\n${rows.length ? rows.join("\n") : "No items yet"}`;
+    });
+    const title = selectedList?.name ?? "LifeOS lists";
+    try {
+      const result = await shareOrCopyText(title, sections.join("\n\n"));
+      if (result === "shared") toast.success("List shared");
+      if (result === "copied") {
+        toast.success("List copied", { description: "Ready to paste into a message or note." });
+      }
+    } catch {
+      toast.error("Could not share the list", { description: "Please try again." });
+    }
+  }
+
   function pendingCount(listId: string) {
     return allItems.filter((item) => item.listId === listId && !item.checked).length;
   }
 
-  if (isError) {
+  if (isError && !workspace) {
     return (
       <div className="grid min-h-[50vh] place-items-center">
         <div className="max-w-md text-center">
@@ -469,6 +518,13 @@ export default function ShoppingPage() {
                     <DropdownMenuItem onSelect={() => setNewListOpen(true)}>
                       <CirclePlus className="h-4 w-4" />
                       New list
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => void shareLists()}
+                      disabled={!allItems.length}
+                    >
+                      <Share2 className="h-4 w-4" />
+                      Share {selectedList ? "this list" : "all lists"}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
@@ -804,6 +860,7 @@ function ItemRow({
 }) {
   return (
     <div
+      data-item-id={item.id}
       className={cn(
         "group/item flex items-start gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-cream-50",
         item.checked && "opacity-60",

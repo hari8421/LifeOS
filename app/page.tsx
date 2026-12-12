@@ -116,7 +116,7 @@ export default function DashboardPage() {
     [events, workspace, groupIds],
   );
 
-  if (isError) {
+  if (isError && !workspace) {
     return (
       <div className="grid min-h-[50vh] place-items-center">
         <div className="max-w-md text-center">

@@ -19,6 +19,7 @@ import { eventCountdownLabel, isEventWithinNextDays } from "@/lib/dates";
 import { useScope } from "@/lib/scope-context";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./brand";
+import { GlobalSearch } from "./global-search";
 import { GroupSwitcher } from "./group-switcher";
 import { InviteDialog } from "./invite-dialog";
 import { UserAvatar } from "./user-avatar";
@@ -263,6 +264,7 @@ export function Topbar() {
           </Link>
           <GroupSwitcher compact />
           <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
+            <GlobalSearch />
             <SyncBadge />
             <Button
               variant="ghost"

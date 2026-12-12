@@ -139,6 +139,7 @@ export function Sidebar({
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={active ? "page" : undefined}
                     title={collapsed ? item.label : undefined}
                     className={cn(
                       "group flex items-center gap-3 rounded-2xl py-2.5 text-[13px] font-semibold transition-all",

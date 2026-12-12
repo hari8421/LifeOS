@@ -65,7 +65,7 @@ function supabaseHost(value: string) {
 }
 
 export default function SettingsPage() {
-  const { workspace, groups, personalGroup } = useScope();
+  const { workspace, groups, personalGroup, setScope, setGroupScope } = useScope();
   const {
     mode,
     configured,
@@ -478,7 +478,13 @@ export default function SettingsPage() {
                           </>
                         )}
                         <Button asChild variant="ghost" size="sm" className="h-8">
-                          <Link href="/">
+                          <Link
+                            href="/"
+                            onClick={() => {
+                              if (group.isPersonal) setScope({ type: "personal" });
+                              else setGroupScope(group.id);
+                            }}
+                          >
                             Open
                             <ArrowUpRight className="h-3.5 w-3.5" />
                           </Link>

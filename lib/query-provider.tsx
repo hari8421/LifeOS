@@ -27,11 +27,20 @@ const memoryStorage = {
   removeItem: () => undefined,
 };
 
+function availableStorage() {
+  if (typeof window === "undefined") return memoryStorage;
+  try {
+    return window.localStorage;
+  } catch {
+    return memoryStorage;
+  }
+}
+
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const [queryClient] = React.useState(makeQueryClient);
   const [persister] = React.useState(() =>
     createSyncStoragePersister({
-      storage: typeof window !== "undefined" ? window.localStorage : memoryStorage,
+      storage: availableStorage(),
       key: "lifeos.query-cache.v1",
       throttleTime: 500,
     }),

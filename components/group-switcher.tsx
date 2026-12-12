@@ -81,7 +81,7 @@ export function GroupSwitcher({ compact = false }: { compact?: boolean }) {
               <span className="block truncate text-[12px] font-bold leading-tight text-foreground">
                 {label}
               </span>
-              <span className="hidden text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:block">
+              <span className="hidden truncate text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:block">
                 {isCombined
                   ? `${groups.length} spaces · ${scopeMembers.length} people`
                   : scope.type === "personal"
