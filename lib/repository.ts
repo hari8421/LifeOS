@@ -94,6 +94,11 @@ export interface AddMemberManualInput {
   role: GroupRole;
 }
 
+export interface UpdateMemberRoleInput {
+  memberId: ID;
+  role: GroupRole;
+}
+
 export interface AddMemberManualResult {
   memberId: ID;
   userId: ID;
@@ -121,6 +126,7 @@ export interface WorkspaceRepo {
   createGroup(input: { name: string; emoji: string; color: string }): Promise<Workspace | void>;
   inviteMember(input: InviteInput): Promise<InviteResult>;
   addMemberManual(input: AddMemberManualInput): Promise<AddMemberManualResult>;
+  updateMemberRole(input: UpdateMemberRoleInput): Promise<Workspace | void>;
   createList(input: NewListInput): Promise<Workspace | void>;
   deleteList(listId: ID): Promise<Workspace | void>;
   addItem(input: NewItemInput): Promise<Workspace | void>;

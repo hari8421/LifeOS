@@ -6,6 +6,7 @@ import { QueryProvider } from "@/lib/query-provider";
 import { ScopeProvider } from "@/lib/scope-context";
 import { AppShell } from "@/components/app-shell";
 import { AuthGate } from "@/components/auth-gate";
+import { NativeDeepLinks } from "@/components/native-deep-links";
 import { RealtimeSync } from "@/components/realtime-sync";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -15,6 +16,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <AuthGate>
           <ScopeProvider>
             <RealtimeSync />
+            <NativeDeepLinks />
             <AppShell>{children}</AppShell>
           </ScopeProvider>
         </AuthGate>

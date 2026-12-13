@@ -253,6 +253,15 @@ export const localRepo: WorkspaceRepo = {
     };
   },
 
+  async updateMemberRole({ memberId, role }) {
+    return mutate((workspace) => ({
+      ...workspace,
+      members: workspace.members.map((member) =>
+        member.id === memberId && member.role !== "owner" ? { ...member, role } : member,
+      ),
+    }));
+  },
+
   async createList(input) {
     return mutate((workspace) => ({
       ...workspace,

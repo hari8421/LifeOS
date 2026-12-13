@@ -21,8 +21,13 @@ money and events across personal and group spaces.
   breakdown, split expenses and a who-owes-whom settlement view.
 - **Events & functions.** Upcoming/past lists plus a month calendar, countdowns,
   per-event budgets, spending, checklists and `.ics` calendar export.
+- **WhatsApp & reminders.** Share pre-filled shopping lists and event details
+  through WhatsApp, or schedule/cancel device notifications on Android. No
+  messaging backend or API credentials are required.
 - **Spaces & invites.** Create groups, invite by email or link, roles for
-  owner/admin/member, and a join flow that accepts invite tokens.
+  owner/admin/member, and a join flow that accepts invite tokens. Owners and
+  admins can change roles; every active member can edit shared lists, meals,
+  budgets, expenses and events.
 - **No email? Add manually.** Space admins can create a confirmed account with
   a name, email, mobile number and temporary password, then share the login
   details. Members can change the password in **Settings → Password**.
@@ -61,7 +66,9 @@ npm start           # preview ./out
 4. In **Authentication → URL Configuration**, set the site URL and redirect
    URLs. For production, configure **Custom SMTP** so confirmation and magic
    link emails are delivered reliably.
-5. Restart the dev server. Sign-in, shared spaces, RLS and realtime sync switch
+5. For Android email confirmation, add `lifeos://auth/callback` to the redirect
+   URLs. Confirmation opens the installed app without a deployed website.
+6. Restart the dev server. Sign-in, shared spaces, RLS and realtime sync switch
    on automatically.
 
 If email delivery is not set up, email invites and magic links will not arrive.

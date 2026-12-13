@@ -10,6 +10,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
  * the native origins to Supabase → Authentication → URL Configuration:
  *   https://localhost        (Android, androidScheme)
  *   capacitor://localhost    (iOS)
+ *   lifeos://auth/callback   (email confirmation into the installed app)
  */
 const config: CapacitorConfig = {
   appId: "app.lifeos.mobile",

@@ -5,7 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import { DEMO_PROFILE } from "./demo-data";
 import { isSupabaseConfigured, supabase } from "./supabase/client";
 import type { AuthUser } from "./types";
-import { appBaseUrl } from "./utils";
+import { authRedirectUrl } from "./utils";
 
 export type AuthMode = "demo" | "supabase" | "signed-out";
 
@@ -122,12 +122,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithMagicLink = React.useCallback(async (email: string) => {
     if (!supabase) return { error: "Supabase is not configured." };
     setDemoPreview(false);
-    const base = appBaseUrl();
-    const redirectTo = base
-      ? `${base}/`
-      : typeof window !== "undefined"
-        ? window.location.href.split("#")[0]
-        : undefined;
+    const redirectTo =
+      authRedirectUrl("/") ??
+      (typeof window !== "undefined" ? window.location.href.split("#")[0] : undefined);
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
@@ -156,7 +153,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         password,
         options: {
           data: { full_name: name.trim() },
-          emailRedirectTo: appBaseUrl() || undefined,
+          emailRedirectTo: authRedirectUrl("/"),
         },
       });
       if (error) return { error: error.message };

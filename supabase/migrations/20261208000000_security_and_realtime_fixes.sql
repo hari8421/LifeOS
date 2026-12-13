@@ -208,7 +208,7 @@ alter function public.add_group_member_manual(
 
 revoke all on function public.add_group_member_manual_unscoped(
   uuid, text, text, text, text, public.group_role
-) from public, authenticated;
+) from public, anon, authenticated;
 
 create function public.add_group_member_manual(
   p_group_id uuid,
@@ -233,7 +233,7 @@ $$;
 
 revoke all on function public.add_group_member_manual(
   uuid, text, text, text, text, public.group_role
-) from public;
+) from public, anon, authenticated;
 grant execute on function public.add_group_member_manual(
   uuid, text, text, text, text, public.group_role
 ) to authenticated;

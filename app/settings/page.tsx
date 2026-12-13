@@ -46,9 +46,11 @@ import { useAuth } from "@/lib/auth-context";
 import { CURRENCIES, formatCurrency } from "@/lib/currency";
 import { MEMBER_ROLE_LABELS, groupColorMeta } from "@/lib/meta";
 import { useScope } from "@/lib/scope-context";
+import type { GroupRole } from "@/lib/types";
 import {
   useChangePassword,
   useResetDemo,
+  useUpdateMemberRole,
   useUpdateProfile,
 } from "@/lib/workspace-hooks";
 import { appBaseUrl, cn } from "@/lib/utils";
@@ -75,6 +77,7 @@ export default function SettingsPage() {
     signOut,
   } = useAuth();
   const updateProfile = useUpdateProfile();
+  const updateMemberRole = useUpdateMemberRole();
   const changePassword = useChangePassword();
   const resetDemo = useResetDemo();
 
@@ -421,6 +424,8 @@ export default function SettingsPage() {
                 const active = members.filter((member) => member.status === "active");
                 const pending = members.filter((member) => member.status === "invited");
                 const mine = members.find((member) => member.userId === profile.id);
+                const canManageRoles =
+                  mine?.status === "active" && (mine.role === "owner" || mine.role === "admin");
                 return (
                   <div
                     key={group.id}
@@ -519,8 +524,39 @@ export default function SettingsPage() {
                                 {member.phone ? ` · ${member.phone}` : ""}
                               </p>
                             </div>
-                            {member.status === "invited" ? (
+                            {member.status === "invited" && (
                               <Badge variant="warning">Pending</Badge>
+                            )}
+                            {member.role === "owner" ? (
+                              <span className="text-[9px] font-semibold text-forest-600">
+                                {MEMBER_ROLE_LABELS.owner}
+                              </span>
+                            ) : canManageRoles && !isMe ? (
+                              <Select
+                                value={member.role}
+                                onValueChange={(role) =>
+                                  updateMemberRole.mutate({
+                                    memberId: member.id,
+                                    role: role as GroupRole,
+                                  })
+                                }
+                                disabled={updateMemberRole.isPending}
+                              >
+                                <SelectTrigger
+                                  className="h-7 w-[86px] rounded-full border-border/70 bg-card px-2 text-[10px] font-semibold"
+                                  aria-label={`Role for ${member.name}`}
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent align="end">
+                                  <SelectItem value="member">
+                                    {MEMBER_ROLE_LABELS.member}
+                                  </SelectItem>
+                                  <SelectItem value="admin">
+                                    {MEMBER_ROLE_LABELS.admin}
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
                             ) : (
                               <span className="text-[9px] font-semibold text-muted-foreground">
                                 {MEMBER_ROLE_LABELS[member.role]}

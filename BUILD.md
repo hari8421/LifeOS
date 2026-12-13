@@ -25,9 +25,7 @@ npm install
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Open **SQL Editor** and run every file in `supabase/migrations/` in filename
-   order (`20261205000000_init.sql`, then
-   `20261206000000_manual_members.sql`). On an existing project, only run
-   migrations you have not applied yet.
+   order. On an existing project, only run migrations you have not applied yet.
 3. Copy `.env.example` to `.env.local` and fill in:
 
    ```bash
@@ -45,6 +43,7 @@ npm install
    - `http://localhost:3000/**` (web dev)
    - `https://your-domain.com/**` (web production)
    - `https://localhost/**` (Android, from `androidScheme: "https"`)
+   - `lifeos://auth/callback` (Android email confirmation into the installed app)
    - `capacitor://localhost/**` (iOS, if you add it)
    - `http://tauri.localhost/**` and `https://tauri.localhost/**` (desktop)
 
@@ -57,6 +56,10 @@ npm install
    Manual add**. This creates a confirmed account with a temporary password and
    attaches the member to the space without sending mail. The member changes the
    password under **Settings → Password** after signing in.
+
+For Android, `lifeos://auth/callback` lets confirmation emails open the installed
+app directly, so a deployed website is not required for email authentication.
+Public web registration on another device still needs a public web URL.
 
 Restart the dev server after changing env values.
 
@@ -109,6 +112,10 @@ Debug APK:
 ```
 android/app/build/outputs/apk/debug/app-debug.apk
 ```
+
+On Android 13+, allow notifications when prompted. Shopping/event reminders are
+scheduled on the device and survive app closure/reboot; no messaging backend is
+used. WhatsApp buttons only open a pre-filled message for the user to send.
 
 Install it on a connected device:
 
@@ -258,7 +265,9 @@ npx tauri icon public/icon.svg
   (`lifeos.workspace.v1`) and works fully offline. Every mutation is local.
 - **With env vars:** the app uses Supabase auth. Data is cached by TanStack
   Query with local persistence, then refreshed and kept live with Supabase
-  Realtime. RLS restricts every row to the signed-in member’s groups.
+  Realtime. RLS restricts every row to the signed-in member’s groups; active
+  members can edit shared content, while owners/admins manage roles and the
+  space itself.
 - **Reset demo:** Settings → Data & connection → Reset demo.
 - **Invites:** Settings → Spaces & members → Invite, or share
   `/join/?token=...`. Signed-out invitees see a sign-in screen with an invite

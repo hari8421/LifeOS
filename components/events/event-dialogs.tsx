@@ -2,18 +2,21 @@
 
 import * as React from "react";
 import {
+  Bell,
   CalendarHeart,
   CalendarPlus,
   Check,
   CirclePlus,
   Loader2,
   MapPin,
+  MessageCircle,
   Plus,
   Sparkles,
   Trash2,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ReminderDialog } from "@/components/reminder-dialog";
 import { downloadEventCalendar } from "@/lib/calendar";
 import { currencySymbol, formatCurrency } from "@/lib/currency";
 import {
@@ -42,6 +45,7 @@ import {
   useSaveEvent,
   useToggleChecklistItem,
 } from "@/lib/workspace-hooks";
+import { openWhatsApp } from "@/lib/share";
 import { cn, percent } from "@/lib/utils";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
@@ -319,6 +323,7 @@ export function EventDetailDialog({
   const toggleChecklist = useToggleChecklistItem();
   const deleteChecklist = useDeleteChecklistItem();
   const [newItem, setNewItem] = React.useState("");
+  const [reminderOpen, setReminderOpen] = React.useState(false);
 
   const open = Boolean(event);
   const group = groups.find((entry) => entry.id === event?.groupId);
@@ -343,6 +348,28 @@ export function EventDetailDialog({
     });
   }
 
+  function reminderText() {
+    if (!event) return "";
+    const pendingItems = checklist.filter((item) => !item.done);
+    return [
+      event.title,
+      `${formatFullDate(event.date)}${event.endDate ? ` – ${formatFullDate(event.endDate)}` : ""}`,
+      event.location ? `Where: ${event.location}` : "",
+      group ? `Space: ${group.name}` : "",
+      pendingItems.length ? `Still to prepare: ${pendingItems.map((item) => item.title).join(", ")}` : "",
+    ].filter(Boolean).join("\n");
+  }
+
+  async function handleWhatsApp() {
+    try {
+      await openWhatsApp(reminderText());
+    } catch (error) {
+      toast.error("Could not open WhatsApp", {
+        description: error instanceof Error ? error.message : "Please try again.",
+      });
+    }
+  }
+
   async function handleAddChecklist(formEvent: React.FormEvent) {
     formEvent.preventDefault();
     if (!event || !newItem.trim()) return;
@@ -356,6 +383,7 @@ export function EventDetailDialog({
   const isPast = isEventPast(event.date, event.endDate);
 
   return (
+    <>
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
@@ -576,6 +604,14 @@ export function EventDetailDialog({
               Ends {formatFullDate(event.endDate)}
             </span>
           )}
+          <Button type="button" size="sm" variant="ghost" onClick={() => setReminderOpen(true)}>
+            <Bell className="h-4 w-4" />
+            Remind me
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => void handleWhatsApp()}>
+            <MessageCircle className="h-4 w-4" />
+            WhatsApp
+          </Button>
           <div className="ml-auto flex items-center gap-2">
             <Button
               type="button"
@@ -602,5 +638,13 @@ export function EventDetailDialog({
         </div>
       </DialogContent>
     </Dialog>
+    <ReminderDialog
+      open={reminderOpen}
+      onOpenChange={setReminderOpen}
+      title={`Event reminder · ${event.title}`}
+      body={reminderText()}
+      defaultAt={`${event.date}T09:00`}
+    />
+    </>
   );
 }

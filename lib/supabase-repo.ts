@@ -424,6 +424,15 @@ export const supabaseRepo: WorkspaceRepo = {
     return result;
   },
 
+  async updateMemberRole({ memberId, role }) {
+    const client = requireSupabase();
+    const { error } = await client.rpc("update_group_member_role", {
+      p_member_id: memberId,
+      p_role: role,
+    });
+    fail(error, "Could not change that member's role");
+  },
+
   async createList(input) {
     const client = requireSupabase();
     const userId = await requireUserId();

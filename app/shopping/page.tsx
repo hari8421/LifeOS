@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import {
+  Bell,
   Check,
   ChevronDown,
   CirclePlus,
   Layers3,
   ListChecks,
+  MessageCircle,
   MoreHorizontal,
   Plus,
   Share2,
@@ -20,6 +22,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { InviteDialog } from "@/components/invite-dialog";
 import { PageHeader } from "@/components/page-header";
+import { ReminderDialog } from "@/components/reminder-dialog";
 import { NewListDialog } from "@/components/shopping/new-list-dialog";
 import { MemberStack, UserAvatar } from "@/components/user-avatar";
 import { Badge } from "@/components/ui/badge";
@@ -50,7 +53,7 @@ import {
   shoppingCategoryMeta,
 } from "@/lib/meta";
 import { useScope } from "@/lib/scope-context";
-import { shareOrCopyText } from "@/lib/share";
+import { openWhatsApp, shareOrCopyText } from "@/lib/share";
 import {
   memberFor,
   scopeItems,
@@ -86,6 +89,7 @@ export default function ShoppingPage() {
   const [deleteListId, setDeleteListId] = React.useState<string | null>(null);
   const [clearOpen, setClearOpen] = React.useState(false);
   const [clearing, setClearing] = React.useState(false);
+  const [reminderOpen, setReminderOpen] = React.useState(false);
 
   const [itemName, setItemName] = React.useState("");
   const [quantity, setQuantity] = React.useState("");
@@ -247,7 +251,7 @@ export default function ShoppingPage() {
     setSelectedListId("all");
   }
 
-  async function shareLists() {
+  function shareContent() {
     const sharedLists = selectedList ? [selectedList] : lists;
     const sections = sharedLists.map((list) => {
       const group = groups.find((entry) => entry.id === list.groupId);
@@ -258,17 +262,41 @@ export default function ShoppingPage() {
           const quantity = [item.quantity, item.unit].filter(Boolean).join(" ");
           return `${item.checked ? "✓" : "○"} ${item.name}${quantity ? ` — ${quantity}` : ""}`;
         });
-      return `${list.emoji} ${list.name}${group ? ` · ${group.name}` : ""}\n${rows.length ? rows.join("\n") : "No items yet"}`;
+      return `${list.name}${group ? ` · ${group.name}` : ""}\n${rows.length ? rows.join("\n") : "No items yet"}`;
     });
-    const title = selectedList?.name ?? "LifeOS lists";
+    return { title: selectedList?.name ?? "LifeOS lists", text: sections.join("\n\n") };
+  }
+
+  function reminderText() {
+    const openItems = displayItems.filter((item) => !item.checked);
+    const rows = openItems.slice(0, 6).map((item) => {
+      const quantity = [item.quantity, item.unit].filter(Boolean).join(" ");
+      return `• ${item.name}${quantity ? ` — ${quantity}` : ""}`;
+    });
+    if (openItems.length > rows.length) rows.push(`…and ${openItems.length - rows.length} more`);
+    return `${openItems.length} open ${openItems.length === 1 ? "item" : "items"}\n${rows.join("\n") || "Everything is done."}`;
+  }
+
+  async function shareLists() {
+    const content = shareContent();
     try {
-      const result = await shareOrCopyText(title, sections.join("\n\n"));
+      const result = await shareOrCopyText(content.title, content.text);
       if (result === "shared") toast.success("List shared");
       if (result === "copied") {
         toast.success("List copied", { description: "Ready to paste into a message or note." });
       }
     } catch {
       toast.error("Could not share the list", { description: "Please try again." });
+    }
+  }
+
+  async function shareOnWhatsApp() {
+    try {
+      await openWhatsApp(shareContent().text);
+    } catch (error) {
+      toast.error("Could not open WhatsApp", {
+        description: error instanceof Error ? error.message : "Please try again.",
+      });
     }
   }
 
@@ -520,11 +548,25 @@ export default function ShoppingPage() {
                       New list
                     </DropdownMenuItem>
                     <DropdownMenuItem
+                      onSelect={() => setReminderOpen(true)}
+                      disabled={!allItems.length}
+                    >
+                      <Bell className="h-4 w-4" />
+                      Schedule reminder
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
                       onSelect={() => void shareLists()}
                       disabled={!allItems.length}
                     >
                       <Share2 className="h-4 w-4" />
                       Share {selectedList ? "this list" : "all lists"}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => void shareOnWhatsApp()}
+                      disabled={!allItems.length}
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      Share on WhatsApp
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
@@ -807,6 +849,12 @@ export default function ShoppingPage() {
         </div>
       </div>
 
+      <ReminderDialog
+        open={reminderOpen}
+        onOpenChange={setReminderOpen}
+        title={`Shopping reminder · ${selectedList?.name ?? "LifeOS lists"}`}
+        body={reminderText()}
+      />
       <NewListDialog
         open={newListOpen}
         onOpenChange={setNewListOpen}

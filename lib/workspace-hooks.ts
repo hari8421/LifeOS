@@ -23,6 +23,7 @@ import type {
   NewMealTemplateInput,
   NewTransactionInput,
   ProfilePatch,
+  UpdateMemberRoleInput,
   WorkspaceRepo,
 } from "./repository";
 import type { GroupRole, ID, Workspace } from "./types";
@@ -186,6 +187,13 @@ export function useAddMemberManual() {
       });
     },
   });
+}
+
+export function useUpdateMemberRole() {
+  return useWorkspaceMutation<UpdateMemberRoleInput>(
+    (repo, input) => repo.updateMemberRole(input),
+    { successMessage: "Member role updated" },
+  );
 }
 
 export function useCreateList() {

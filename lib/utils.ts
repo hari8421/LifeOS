@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -57,6 +58,14 @@ export function appBaseUrl() {
   if (configured) return configured;
   if (typeof window !== "undefined") return window.location.origin.replace(/\/+$/, "");
   return "";
+}
+
+export const NATIVE_AUTH_CALLBACK = "lifeos://auth/callback";
+
+export function authRedirectUrl(path = "/") {
+  if (Capacitor.isNativePlatform()) return NATIVE_AUTH_CALLBACK;
+  const base = appBaseUrl();
+  return base ? `${base}${path}` : undefined;
 }
 
 export function pluralize(count: number, singular: string, plural?: string) {
