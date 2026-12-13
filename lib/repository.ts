@@ -73,6 +73,13 @@ export interface NewEventInput {
   emoji: string;
 }
 
+export interface NewReminderInput {
+  groupId: ID;
+  title: string;
+  body: string;
+  scheduledAt: string;
+}
+
 export interface InviteInput {
   groupId: ID;
   email: string;
@@ -150,6 +157,8 @@ export interface WorkspaceRepo {
   addChecklistItem(input: { eventId: ID; title: string }): Promise<Workspace | void>;
   toggleChecklistItem(input: { itemId: ID; done: boolean }): Promise<Workspace | void>;
   deleteChecklistItem(itemId: ID): Promise<Workspace | void>;
+  createReminder(input: NewReminderInput): Promise<Workspace | void>;
+  deleteReminder(reminderId: ID): Promise<Workspace | void>;
   resetDemo?(): Workspace;
 }
 

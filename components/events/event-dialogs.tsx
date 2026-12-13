@@ -644,6 +644,7 @@ export function EventDetailDialog({
       title={`Event reminder · ${event.title}`}
       body={reminderText()}
       defaultAt={`${event.date}T09:00`}
+      groupId={event.groupId}
     />
     </>
   );

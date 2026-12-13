@@ -22,8 +22,9 @@ money and events across personal and group spaces.
 - **Events & functions.** Upcoming/past lists plus a month calendar, countdowns,
   per-event budgets, spending, checklists and `.ics` calendar export.
 - **WhatsApp & reminders.** Share pre-filled shopping lists and event details
-  through WhatsApp, or schedule/cancel device notifications on Android. No
-  messaging backend or API credentials are required.
+  through WhatsApp, or save a reminder for a whole space. Each member's Android
+  app schedules the same device notification after it syncs, so it still fires
+  when LifeOS is closed. No messaging backend or API credentials are required.
 - **Spaces & invites.** Create groups, invite by email or link, roles for
   owner/admin/member, and a join flow that accepts invite tokens. Owners and
   admins can change roles; every active member can edit shared lists, meals,
@@ -78,8 +79,8 @@ under **Settings → Password**.
 
 The schema includes profiles, groups and members, events and checklists,
 shopping lists and items, meal templates and plans, budgets, transactions and
-splits, triggers, row-level security, `create_group` / `invite_member` /
-`accept_invite` RPCs and the realtime publication.
+splits, shared space reminders, triggers, row-level security, `create_group` /
+`invite_member` / `accept_invite` RPCs and the realtime publication.
 
 ## Native builds
 

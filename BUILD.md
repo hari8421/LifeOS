@@ -268,6 +268,13 @@ npx tauri icon public/icon.svg
   Realtime. RLS restricts every row to the signed-in member’s groups; active
   members can edit shared content, while owners/admins manage roles and the
   space itself.
+- **Reminders:** a reminder saved from a list or event belongs to the space and
+  is visible to every active member. Each member's Android app mirrors upcoming
+  reminders into OS-level local notifications after it syncs, so they fire even
+  when LifeOS is closed or the device restarts. This is not a push service: a
+  device that has never opened the app since the reminder was created will not
+  have it scheduled until its next sync. Deleting a shared reminder cancels it
+  on every device that syncs afterwards.
 - **Reset demo:** Settings → Data & connection → Reset demo.
 - **Invites:** Settings → Spaces & members → Invite, or share
   `/join/?token=...`. Signed-out invitees see a sign-in screen with an invite

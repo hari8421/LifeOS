@@ -21,6 +21,7 @@ import type {
   NewListInput,
   NewMealPlanInput,
   NewMealTemplateInput,
+  NewReminderInput,
   NewTransactionInput,
   ProfilePatch,
   UpdateMemberRoleInput,
@@ -394,6 +395,20 @@ export function useDeleteChecklistItem() {
   return useWorkspaceMutation<ID>(
     (repo, itemId) => repo.deleteChecklistItem(itemId),
     { successMessage: "Checklist item removed" },
+  );
+}
+
+export function useCreateReminder() {
+  return useWorkspaceMutation<NewReminderInput>(
+    (repo, input) => repo.createReminder(input),
+    { successMessage: "Reminder shared with the space" },
+  );
+}
+
+export function useDeleteReminder() {
+  return useWorkspaceMutation<ID>(
+    (repo, reminderId) => repo.deleteReminder(reminderId),
+    { successMessage: "Reminder deleted" },
   );
 }
 

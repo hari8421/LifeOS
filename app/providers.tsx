@@ -8,6 +8,7 @@ import { AppShell } from "@/components/app-shell";
 import { AuthGate } from "@/components/auth-gate";
 import { NativeDeepLinks } from "@/components/native-deep-links";
 import { RealtimeSync } from "@/components/realtime-sync";
+import { SharedReminderSync } from "@/components/shared-reminder-sync";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -16,6 +17,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <AuthGate>
           <ScopeProvider>
             <RealtimeSync />
+            <SharedReminderSync />
             <NativeDeepLinks />
             <AppShell>{children}</AppShell>
           </ScopeProvider>

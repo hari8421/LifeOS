@@ -107,11 +107,25 @@ export default function ShoppingPage() {
   const lists = React.useMemo(() => scopeLists(workspace, groupIds), [workspace, groupIds]);
   const allItems = React.useMemo(() => scopeItems(workspace, lists), [workspace, lists]);
   const selectedList = lists.find((list) => list.id === selectedListId);
+  const reminderGroupId =
+    selectedList?.groupId ??
+    (scope.type === "group" ? scope.groupId : undefined) ??
+    scopeGroups.find((group) => !group.isPersonal)?.id ??
+    scopeGroups[0]?.id ??
+    workspace?.groups[0]?.id;
+  const reminderGroup = groups.find((group) => group.id === reminderGroupId);
   const displayItems = React.useMemo(
     () => (selectedList ? allItems.filter((item) => item.listId === selectedList.id) : allItems),
     [allItems, selectedList],
   );
   const summary = React.useMemo(() => shoppingSummary(displayItems), [displayItems]);
+  const reminderItems = React.useMemo(() => {
+    if (selectedList) return displayItems;
+    const groupListIds = new Set(
+      lists.filter((list) => list.groupId === reminderGroupId).map((list) => list.id),
+    );
+    return allItems.filter((item) => groupListIds.has(item.listId));
+  }, [selectedList, displayItems, lists, allItems, reminderGroupId]);
   const pendingItems = React.useMemo(
     () =>
       displayItems
@@ -268,7 +282,7 @@ export default function ShoppingPage() {
   }
 
   function reminderText() {
-    const openItems = displayItems.filter((item) => !item.checked);
+    const openItems = reminderItems.filter((item) => !item.checked);
     const rows = openItems.slice(0, 6).map((item) => {
       const quantity = [item.quantity, item.unit].filter(Boolean).join(" ");
       return `• ${item.name}${quantity ? ` — ${quantity}` : ""}`;
@@ -852,8 +866,9 @@ export default function ShoppingPage() {
       <ReminderDialog
         open={reminderOpen}
         onOpenChange={setReminderOpen}
-        title={`Shopping reminder · ${selectedList?.name ?? "LifeOS lists"}`}
+        title={`Shopping reminder · ${selectedList?.name ?? reminderGroup?.name ?? "LifeOS lists"}`}
         body={reminderText()}
+        groupId={reminderGroupId}
       />
       <NewListDialog
         open={newListOpen}

@@ -182,6 +182,16 @@ export interface ChecklistItem {
   sortOrder: number;
 }
 
+export interface SharedReminder {
+  id: ID;
+  groupId: ID;
+  title: string;
+  body: string;
+  scheduledAt: string;
+  createdBy: ID;
+  createdAt: string;
+}
+
 export interface Workspace {
   profile: Profile;
   groups: Group[];
@@ -194,6 +204,7 @@ export interface Workspace {
   transactions: Transaction[];
   events: LifeEvent[];
   checklist: ChecklistItem[];
+  reminders: SharedReminder[];
 }
 
 export type Scope =

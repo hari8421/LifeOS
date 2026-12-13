@@ -55,8 +55,13 @@ export function readLocalWorkspace(): Workspace {
       if (raw) {
         const parsed = JSON.parse(raw) as StoredWorkspace;
         if (parsed?.version === STORAGE_VERSION && parsed.workspace?.profile) {
-          memoryWorkspace = parsed.workspace;
-          return parsed.workspace;
+          memoryWorkspace = {
+            ...parsed.workspace,
+            reminders: Array.isArray(parsed.workspace.reminders)
+              ? parsed.workspace.reminders
+              : [],
+          };
+          return memoryWorkspace;
         }
       }
     } catch {
@@ -654,6 +659,31 @@ export const localRepo: WorkspaceRepo = {
     return mutate((workspace) => ({
       ...workspace,
       checklist: workspace.checklist.filter((item) => item.id !== itemId),
+    }));
+  },
+
+  async createReminder({ groupId, title, body, scheduledAt }) {
+    return mutate((workspace) => ({
+      ...workspace,
+      reminders: [
+        ...workspace.reminders,
+        {
+          id: uid("r"),
+          groupId,
+          title,
+          body,
+          scheduledAt,
+          createdBy: workspace.profile.id,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    }));
+  },
+
+  async deleteReminder(reminderId) {
+    return mutate((workspace) => ({
+      ...workspace,
+      reminders: workspace.reminders.filter((reminder) => reminder.id !== reminderId),
     }));
   },
 

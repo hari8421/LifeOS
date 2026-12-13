@@ -11,6 +11,7 @@ import type {
   Profile,
   ShoppingItem,
   ShoppingList,
+  SharedReminder,
   SplitEntry,
   Transaction,
   TransactionCategory,
@@ -218,6 +219,18 @@ function mapChecklist(row: DbRow): ChecklistItem {
   };
 }
 
+function mapReminder(row: DbRow): SharedReminder {
+  return {
+    id: row.id,
+    groupId: row.group_id,
+    title: row.title,
+    body: row.body ?? "",
+    scheduledAt: row.scheduled_at,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+  };
+}
+
 export const supabaseRepo: WorkspaceRepo = {
   async loadWorkspace(userId, fallback) {
     const client = requireSupabase();
@@ -272,6 +285,7 @@ export const supabaseRepo: WorkspaceRepo = {
         transactions: [],
         events: [],
         checklist: [],
+        reminders: [],
       };
     }
 
@@ -283,6 +297,7 @@ export const supabaseRepo: WorkspaceRepo = {
       budgetsRes,
       eventsRes,
       transactionsRes,
+      remindersRes,
     ] = await Promise.all([
       client.from("group_members").select("*").in("group_id", groupIds),
       client
@@ -300,6 +315,7 @@ export const supabaseRepo: WorkspaceRepo = {
         .select("*, transaction_splits(*)")
         .in("group_id", groupIds)
         .order("txn_date", { ascending: false }),
+      client.from("reminders").select("*").in("group_id", groupIds).order("scheduled_at"),
     ]);
 
     fail(membersRes.error, "Could not load group members");
@@ -309,6 +325,7 @@ export const supabaseRepo: WorkspaceRepo = {
     fail(budgetsRes.error, "Could not load budgets");
     fail(eventsRes.error, "Could not load events");
     fail(transactionsRes.error, "Could not load transactions");
+    fail(remindersRes.error, "Could not load reminders");
 
     const memberRows = membersRes.data ?? [];
     const userIds = Array.from(
@@ -353,6 +370,7 @@ export const supabaseRepo: WorkspaceRepo = {
       transactions: (transactionsRes.data ?? []).map(mapTransaction),
       events: (eventsRes.data ?? []).map(mapEvent),
       checklist: (checklistRes.data ?? []).map(mapChecklist),
+      reminders: (remindersRes.data ?? []).map(mapReminder),
     };
   },
 
@@ -738,5 +756,24 @@ export const supabaseRepo: WorkspaceRepo = {
     const client = requireSupabase();
     const { error } = await client.from("event_checklist_items").delete().eq("id", itemId);
     fail(error, "Could not delete the checklist item");
+  },
+
+  async createReminder({ groupId, title, body, scheduledAt }) {
+    const client = requireSupabase();
+    const userId = await requireUserId();
+    const { error } = await client.from("reminders").insert({
+      group_id: groupId,
+      title,
+      body,
+      scheduled_at: scheduledAt,
+      created_by: userId,
+    });
+    fail(error, "Could not save the reminder");
+  },
+
+  async deleteReminder(reminderId) {
+    const client = requireSupabase();
+    const { error } = await client.from("reminders").delete().eq("id", reminderId);
+    fail(error, "Could not delete the reminder");
   },
 };

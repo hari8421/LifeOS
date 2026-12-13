@@ -79,6 +79,7 @@ export function RealtimeSync() {
       ["budgets", "group_id", groupIds],
       ["transactions", "group_id", groupIds],
       ["events", "group_id", groupIds],
+      ["reminders", "group_id", groupIds],
     ];
 
     scopedTables.forEach(([table, column, ids]) => {

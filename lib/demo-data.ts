@@ -744,6 +744,7 @@ export function createDemoWorkspace(): Workspace {
     })),
     events: events.map((event) => ({ ...event })),
     checklist: checklist.map((item) => ({ ...item })),
+    reminders: [],
   };
 }
 
